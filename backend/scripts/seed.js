@@ -5,6 +5,9 @@ import Collection from '../models/Collection.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import bcrypt from 'bcryptjs';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const SEED_CATEGORIES = [
   {
