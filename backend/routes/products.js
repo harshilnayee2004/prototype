@@ -187,6 +187,46 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/products/:slug (Get single product by slug)
+router.get('/:slug', async (req, res) => {
+  try {
+    const { slug } = req.params;
+
+    // Read Auth token to check category locks
+    const token = req.cookies.token;
+    const decoded = token ? verifyToken(token) : null;
+    const userId = decoded?.id;
+    const userRole = decoded?.role;
+
+    const product = await Product.findOne({ slug })
+      .populate('category')
+      .populate('collectionRef');
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    const isCatLocked = product.category?.isLocked;
+    const cleanProd = product.toObject();
+
+    if (isCatLocked && userRole !== 'Admin') {
+      // Check user permission
+      const allowed = await hasPermission(userId, product.category._id);
+      if (!allowed) {
+        cleanProd.isLockedForUser = true;
+        // Redact details for guest/unauthorized preview
+        cleanProd.description = 'This product is in a locked category. Request access to unlock.';
+        cleanProd.media = { images: ['/favicon.svg'], videos: [], pdfs: [] }; // redact media
+      }
+    }
+
+    return res.json({ success: true, product: cleanProd });
+  } catch (error) {
+    console.error('Fetch Single Product API Error:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
 // POST /api/products (Bulk SKU Lookup)
 router.post('/', async (req, res) => {
   try {

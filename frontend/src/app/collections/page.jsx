@@ -47,25 +47,23 @@ export default function CollectionsPage() {
           </ScrollReveal>
         </div>
 
-        {/* Pinterest Style Masonry Grid */}
+        {/* Grid Showcase - 1 column on mobile, 3 columns on desktop */}
         {loading ? (
-          <div className="columns-2 md:columns-3 gap-8 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-20">
             {[1, 2, 3].map(n => (
-              <div key={n} className="break-inside-avoid bg-[#EDE9DF]/50 aspect-[3/4] animate-pulse border border-[#D8D2C5]/40" />
+              <div key={n} className="bg-[#EDE9DF]/50 aspect-[3/4] animate-pulse border border-[#D8D2C5]/40 rounded-sm" />
             ))}
           </div>
         ) : (
-          <div className="columns-2 md:columns-3 gap-6 md:gap-8 space-y-6 md:space-y-8 [column-fill:_balance] box-border pb-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-20">
             {collections.map((col, index) => {
-              const aspect = aspects[index % aspects.length];
               const image = col.coverImage || `/images/media__1781594496022.jpg`;
               
               return (
-                <div key={col._id} className="break-inside-avoid mb-6 md:mb-8 group block text-left">
-                  <ScrollReveal delay={index * 50}>
-                    
+                <div key={col._id} className="group block text-left bg-white border border-[#D8D2C5]/60 p-4 rounded-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                  <div>
                     {/* Cover Frame */}
-                    <div className={`relative overflow-hidden mb-3 border border-[#D8D2C5] ${aspect}`}>
+                    <div className="relative overflow-hidden mb-4 border border-[#D8D2C5] aspect-[3/4]">
                       <img 
                         src={image} 
                         alt={col.name} 
@@ -84,24 +82,23 @@ export default function CollectionsPage() {
                           COL-0{index + 1}
                         </span>
                       </div>
-                      <h3 className="font-serif text-lg md:text-2xl text-[#161412] group-hover:text-[#8A6F3F] transition-colors font-bold">
+                      <h3 className="font-serif text-lg md:text-xl text-[#161412] group-hover:text-[#8A6F3F] transition-colors font-bold mt-1">
                         {col.name}
                       </h3>
                       <p className="font-sans text-xs text-[#4A4640] mt-2 leading-relaxed line-clamp-3">
                         {col.description}
                       </p>
-                      
-                      <div className="mt-4">
-                        <Link
-                          href={`/products?collection=${col.slug}`}
-                          className="inline-flex items-center gap-1 font-sans text-[10px] uppercase tracking-widest text-[#161412] font-semibold underline hover:text-[#8A6F3F] transition-colors"
-                        >
-                          Explore Collection &rarr;
-                        </Link>
-                      </div>
                     </div>
-
-                  </ScrollReveal>
+                  </div>
+                  
+                  <div className="mt-6">
+                    <Link
+                      href={`/products?collection=${col.slug}`}
+                      className="w-full inline-flex items-center justify-center h-10 border border-[#161412] text-[#161412] hover:bg-[#161412] hover:text-white text-xs uppercase tracking-widest font-semibold transition-all rounded-sm"
+                    >
+                      Browse Collection
+                    </Link>
+                  </div>
                 </div>
               );
             })}

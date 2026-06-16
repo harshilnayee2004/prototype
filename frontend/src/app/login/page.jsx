@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUserRole } from '../../context/UserRoleContext';
 import Link from 'next/link';
-import { LogIn, AlertCircle } from 'lucide-react';
+import { LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,14 +69,23 @@ export default function LoginPage() {
             <label className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">
               Password
             </label>
-            <input
-              type="password"
-              required
-              placeholder="Enter password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full h-11 border border-[#D8D2C5] focus:outline-none focus:border-[#8A6F3F] px-3 text-xs"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                placeholder="Enter password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className="w-full h-11 border border-[#D8D2C5] focus:outline-none focus:border-[#8A6F3F] pl-3 pr-10 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8270] hover:text-[#161412]"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
           <button
@@ -90,9 +100,8 @@ export default function LoginPage() {
 
         <div className="mt-6 border-t border-[#D8D2C5]/50 pt-4 text-center">
           <p className="text-xs text-[#8A8270]">
-            Don't have a dealer account?{' '}
             <Link href="/register" className="text-[#8A6F3F] hover:underline font-bold">
-              Register Here
+              New dealer? Register
             </Link>
           </p>
           <div className="mt-4 text-[10px] bg-[#F7F5F0] p-2 text-[#8A8270] leading-relaxed rounded-xs">

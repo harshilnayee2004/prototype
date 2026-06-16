@@ -6,8 +6,16 @@ import { useUserRole } from '../../context/UserRoleContext';
 import Link from 'next/link';
 import { UserPlus, AlertCircle } from 'lucide-react';
 
-const STATE_LIST = ['Gujarat', 'Maharashtra', 'Rajasthan', 'Madhya Pradesh', 'Delhi', 'Karnataka', 'Tamil Nadu', 'Uttar Pradesh'];
-const BIZ_TYPES = ['Retail Showroom Owner', 'Independent Jeweller', 'Wholesaler / Trader', 'Exporter'];
+const STATE_LIST = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+  'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
+];
+const BIZ_TYPES = ['Retailer', 'Distributor', 'Wholesaler', 'Other'];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -24,6 +32,7 @@ export default function RegisterPage() {
     gstNumber: '',
     businessType: 'Retail Showroom Owner'
   });
+  const [registeredSuccess, setRegisteredSuccess] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,12 +45,67 @@ export default function RegisterPage() {
     setSubmitting(false);
 
     if (res.success) {
-      alert('Registration successful! Your account is submitted for review and has been logged in.');
-      router.push('/products');
+      setRegisteredSuccess(true);
     } else {
       setError(res.error);
     }
   };
+
+  if (registeredSuccess) {
+    return (
+      <div className="bg-[#F7F5F0] min-h-[80vh] px-6 py-12 md:py-16 flex items-center justify-center font-sans">
+        <div className="w-full max-w-md bg-white border border-[#D8D2C5] p-8 rounded-sm text-center space-y-6 shadow-sm">
+          <div className="w-16 h-16 bg-[#8A6F3F]/10 text-[#8A6F3F] rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" className="text-[#8A6F3F]" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          
+          <div className="space-y-2">
+            <span className="font-sans text-[9px] uppercase tracking-[0.25em] text-[#8A6F3F] font-bold">
+              Application Submitted
+            </span>
+            <h2 className="font-serif italic text-2xl text-[#161412] font-semibold">
+              Account Pending Approval
+            </h2>
+            <p className="text-xs text-[#8A8270] leading-relaxed pt-2">
+              Your dealer registration request has been successfully recorded. 
+              To maintain B2B integrity, our administrators manually verify all business applications.
+            </p>
+          </div>
+
+          <div className="p-4 bg-[#F7F5F0] border border-[#D8D2C5]/50 text-left text-xs space-y-2 rounded-xs">
+            <div className="flex justify-between">
+              <span className="text-[#8A8270]">Company:</span>
+              <span className="font-bold text-[#161412]">{form.companyName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8A8270]">Representative:</span>
+              <span className="font-bold text-[#161412]">{form.name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8A8270]">Status:</span>
+              <span className="font-bold text-[#8A6F3F]">Pending Vetting Approval</span>
+            </div>
+          </div>
+
+          <p className="text-[10px] text-[#8A8270]">
+            You will receive a mobile confirmation once your profile is vetted. 
+            For expedited access, please contact Yash Ornaments support.
+          </p>
+
+          <div className="pt-2">
+            <Link
+              href="/login"
+              className="w-full inline-flex items-center justify-center h-11 border border-[#161412] text-[#161412] hover:bg-[#161412] hover:text-white text-xs uppercase tracking-widest font-semibold transition-colors duration-300 rounded-sm"
+            >
+              Return to Login
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#F7F5F0] min-h-[80vh] px-6 py-12 md:py-16 flex items-center justify-center font-sans">

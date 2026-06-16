@@ -33,6 +33,9 @@ router.get('/', async (req, res) => {
 
 // POST /api/auth (Mock switch role for previewing)
 router.post('/', async (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(403).json({ message: 'Forbidden. Mock role switcher disabled in production.' });
+  }
   try {
     const { role } = req.body;
 

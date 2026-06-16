@@ -16,15 +16,15 @@ export default function InquiryDrawer() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden font-sans">
-      {/* Backdrop */}
+      {/* Backdrop - only visible on desktop */}
       <div 
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity hidden md:block"
         onClick={() => setCartOpen(false)}
       />
 
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md transform transition-all ease-in-out duration-500">
-          <div className="h-full flex flex-col bg-[#F7F5F0] border-l border-[#D8D2C5] shadow-2xl">
+      {/* Drawer Body Container - Full Screen on mobile, side panel on desktop */}
+      <div className="fixed inset-0 md:inset-y-0 md:right-0 md:left-auto md:w-[420px] bg-[#F7F5F0] md:border-l border-[#D8D2C5] shadow-2xl flex flex-col z-50">
+        <div className="h-full flex flex-col">
             
             {/* Header */}
             <div className="px-6 py-6 border-b border-[#D8D2C5] flex items-center justify-between">
@@ -115,9 +115,9 @@ export default function InquiryDrawer() {
               )}
             </div>
 
-            {/* Footer Summary & WhatsApp Submit */}
+            {/* Footer Summary & WhatsApp Submit (Sticky at the bottom) */}
             {cartItems.length > 0 && (
-              <div className="border-t border-[#D8D2C5] bg-white px-6 py-6 space-y-4">
+              <div className="sticky bottom-0 border-t border-[#D8D2C5] bg-white px-6 py-5 space-y-4 z-10 shadow-lg">
                 <div className="flex justify-between items-baseline border-b border-[#D8D2C5]/30 pb-3">
                   <span className="text-xs uppercase tracking-wider text-[#8A8270]">
                     Total Weight:
@@ -127,17 +127,17 @@ export default function InquiryDrawer() {
                   </span>
                 </div>
 
-                <div className="flex gap-3 pt-2">
+                <div className="flex gap-3 pt-1">
                   <button
                     onClick={clearCart}
-                    className="flex-1 h-[48px] border border-[#D8D2C5] hover:border-red-500 hover:text-red-500 text-xs uppercase tracking-wider text-[#8A8270] font-semibold transition-colors duration-300"
+                    className="flex-1 h-12 border border-[#D8D2C5] hover:border-red-500 hover:text-red-500 text-xs uppercase tracking-wider text-[#8A8270] font-semibold transition-colors duration-300 rounded-sm"
                   >
                     Clear All
                   </button>
                   
                   <button
                     onClick={submitWhatsAppInquiry}
-                    className="flex-[2] inline-flex items-center justify-center gap-2 h-[48px] bg-[#25D366] hover:bg-[#20ba59] text-white font-sans text-xs uppercase tracking-wider font-bold shadow-sm transition-colors duration-300"
+                    className="flex-[2] inline-flex items-center justify-center gap-2 h-12 bg-[#25D366] hover:bg-[#20ba59] text-white font-sans text-xs uppercase tracking-wider font-bold shadow-sm transition-colors duration-300 rounded-sm"
                     id="submit-whatsapp-inquiry"
                   >
                     <MessageSquare size={16} />
@@ -145,13 +145,12 @@ export default function InquiryDrawer() {
                   </button>
                 </div>
                 
-                <p className="text-[10px] text-center text-[#8A8270] tracking-wide mt-2">
+                <p className="text-[10px] text-center text-[#8A8270] tracking-wide">
                   * This will log the inquiry in the database and prefill WhatsApp.
                 </p>
               </div>
             )}
 
-          </div>
         </div>
       </div>
     </div>

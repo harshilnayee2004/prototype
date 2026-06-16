@@ -29,12 +29,10 @@ router.post('/', async (req, res) => {
     // Authenticate user
     const token = req.cookies.token;
     const decoded = token ? verifyToken(token) : null;
-    let userId = decoded?.id;
+    const userId = decoded?.id;
 
-    // Fallback: If no JWT cookie is found, check if a Guest user already exists
     if (!userId) {
-      const guest = await User.findOne({ email: 'guest@yashornaments.com' });
-      userId = guest?._id;
+      return res.status(401).json({ message: 'Unauthorized. Please log in to submit inquiries.' });
     }
 
     // Extract headers for user agent logging
@@ -48,9 +46,7 @@ router.post('/', async (req, res) => {
     if (/firefox/i.test(userAgentStr)) browser = 'Firefox';
     else if (/safari/i.test(userAgentStr) && !/chrome/i.test(userAgentStr)) browser = 'Safari';
 
-    if (!userId) {
-      return res.status(400).json({ message: 'Could not resolve a user session or guest profile' });
-    }
+
 
     // Create the Inquiry in MongoDB
     const inquiry = await Inquiry.create({

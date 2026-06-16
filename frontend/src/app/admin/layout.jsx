@@ -39,6 +39,7 @@ export default function AdminLayout({ children }) {
   const menuItems = [
     { name: 'Dashboard Overview', path: '/admin', icon: <LayoutDashboard size={16} /> },
     { name: 'Categories & Locks', path: '/admin/categories', icon: <Layers size={16} /> },
+    { name: 'Access Requests', path: '/admin/access-requests', icon: <MessageSquare size={16} /> },
     { name: 'Dealer Approvals', path: '/admin/users', icon: <Users size={16} /> },
     { name: 'Inquiry History', path: '/admin/inquiries', icon: <MessageSquare size={16} /> },
     { name: 'Analytics Reports', path: '/admin/analytics', icon: <BarChart3 size={16} /> }

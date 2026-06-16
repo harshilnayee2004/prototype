@@ -14,7 +14,7 @@ export default function ProductDetailPage() {
   const { slug } = useParams();
   const router = useRouter();
   const { user } = useUserRole();
-  const { addToCart, isItemInCart } = useInquiry();
+  const { addToCart, isItemInCart, setCartOpen } = useInquiry();
 
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -27,10 +27,10 @@ export default function ProductDetailPage() {
       if (!slug) return;
       setLoading(true);
       try {
-        const res = await apiFetch('/api/products');
+        const res = await apiFetch(`/api/products/${slug}`);
         if (res.ok) {
           const data = await res.json();
-          const found = data.products.find(p => p.slug === slug);
+          const found = data.product;
           if (found) {
             setProduct(found);
             
@@ -42,12 +42,15 @@ export default function ProductDetailPage() {
             }).catch(e => console.log('Analytics view log skipped'));
 
             // Load related items in same subcategory / category
-            const related = data.products.filter(p => 
-              p.category?._id === found.category?._id && 
-              p.sku !== found.sku &&
-              !p.isLockedForUser
-            ).slice(0, 4);
-            setRelatedProducts(related);
+            const catRes = await apiFetch(`/api/products?category=${found.category?.slug || found.category}`);
+            if (catRes.ok) {
+              const catData = await catRes.json();
+              const related = catData.products.filter(p => 
+                p.sku !== found.sku &&
+                !p.isLockedForUser
+              ).slice(0, 4);
+              setRelatedProducts(related);
+            }
           } else {
             setProduct(null);
           }
@@ -123,19 +126,55 @@ export default function ProductDetailPage() {
           
           {/* A. LEFT COLUMN: IMAGES FRAME GALLERY */}
           <div className="lg:col-span-5 space-y-4">
-            <ScrollReveal>
-              <div className="relative aspect-[3/4] bg-white border border-[#D8D2C5] overflow-hidden">
-                <img 
-                  src={product.media?.images?.[activeImageIdx] || '/images/media__1781594505197.jpg'} 
-                  alt={product.name} 
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </ScrollReveal>
+            
+            {/* Desktop main image display */}
+            <div className="hidden md:block">
+              <ScrollReveal>
+                <div className="relative aspect-[3/4] bg-white border border-[#D8D2C5] overflow-hidden">
+                  <img 
+                    src={product.media?.images?.[activeImageIdx] || '/images/media__1781594505197.jpg'} 
+                    alt={product.name} 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </ScrollReveal>
+            </div>
 
-            {/* Sub-image carousel selector */}
+            {/* Mobile swipeable image gallery with dots */}
+            <div className="md:hidden space-y-3">
+              <div className="relative aspect-[3/4] bg-white border border-[#D8D2C5] overflow-hidden">
+                <div className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none h-full w-full animate-fadeIn"
+                  onScroll={(e) => {
+                    const idx = Math.round(e.target.scrollLeft / e.target.offsetWidth);
+                    setActiveImageIdx(idx);
+                  }}
+                >
+                  {(product.media?.images?.length > 0 ? product.media.images : ['/images/media__1781594505197.jpg']).map((imgUrl, idx) => (
+                    <div key={idx} className="w-full h-full flex-shrink-0 snap-start relative">
+                      <img src={imgUrl} alt={`${product.name}-${idx}`} className="w-full h-full object-cover" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Gallery Dots Indicator */}
+              {product.media?.images?.length > 1 && (
+                <div className="flex justify-center gap-1.5 py-1">
+                  {product.media.images.map((_, idx) => (
+                    <span 
+                      key={idx} 
+                      className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                        activeImageIdx === idx ? 'bg-[#8A6F3F] w-4' : 'bg-[#D8D2C5]'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Sub-image carousel selector */}
             {product.media?.images?.length > 1 && (
-              <div className="flex gap-2.5 overflow-x-auto scrollbar-none">
+              <div className="hidden md:flex gap-2.5 overflow-x-auto scrollbar-none">
                 {product.media.images.map((imgUrl, idx) => (
                   <button
                     key={idx}
@@ -262,6 +301,20 @@ export default function ProductDetailPage() {
           </div>
         )}
 
+      </div>
+
+      {/* Mobile Sticky Bottom Bar (pins SKU + Weight + Action button) */}
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#D8D2C5] px-4 py-3 flex items-center justify-between gap-3 md:hidden shadow-lg">
+        <div className="text-left">
+          <span className="text-[9px] uppercase tracking-wider text-[#8A6F3F] font-bold block">{product.sku}</span>
+          <span className="text-xs text-[#8A8270] font-semibold">{product.weight}g</span>
+        </div>
+        <button
+          onClick={() => { addToCart(product); setCartOpen(true); }}
+          className="h-11 px-6 bg-[#161412] hover:bg-[#8A6F3F] text-white text-xs font-bold uppercase tracking-widest rounded-sm transition-colors"
+        >
+          {inCart ? '✓ Added' : 'Add to Inquiry'}
+        </button>
       </div>
     </div>
   );

@@ -94,7 +94,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchVal, setSearchVal] = useState('');
   const [hoveredCategory, setHoveredCategory] = useState(null);
-  const [roleWidgetOpen, setRoleWidgetOpen] = useState(false);
 
   // Close mobile menu on route changes
   useEffect(() => {
@@ -119,41 +118,6 @@ export default function Navbar() {
         <div>Est. 1985 — Ahmedabad</div>
         <div className="flex items-center gap-6">
           
-          {/* USER SWITCHER WIDGET */}
-          <div className="relative">
-            <button 
-              onClick={() => setRoleWidgetOpen(!roleWidgetOpen)}
-              className="flex items-center gap-1 hover:text-[#8A6F3F] transition-colors font-bold uppercase tracking-wider"
-              id="role-switcher-btn"
-            >
-              Role: <span className="text-[#8A6F3F]">{user?.role || 'Guest'}</span>
-              <ChevronDown size={10} />
-            </button>
-            {roleWidgetOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setRoleWidgetOpen(false)} />
-                <div className="absolute right-0 mt-2 w-48 bg-[#F7F5F0] border border-[#D8D2C5] shadow-xl z-20 text-[#161412] rounded-sm py-2">
-                  <div className="px-4 py-2 border-b border-[#D8D2C5]/50 font-bold text-[9px] uppercase tracking-wider text-[#8A8270]">
-                    Select Test Role
-                  </div>
-                  {['Guest', 'Dealer', 'Admin'].map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => {
-                        switchRole(r);
-                        setRoleWidgetOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-xs font-semibold hover:bg-white hover:text-[#8A6F3F] transition-colors block ${
-                        user?.role === r ? 'text-[#8A6F3F] bg-white' : ''
-                      }`}
-                    >
-                      {r} {r === 'Guest' ? '(Pending Status)' : r === 'Dealer' ? '(Approved)' : '(Manager)'}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
 
           {user?.role === 'Admin' ? (
             <Link href="/admin" className="hover:text-[#8A6F3F] transition-colors font-bold">

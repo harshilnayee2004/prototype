@@ -11,6 +11,7 @@ import categoriesRouter from './routes/categories.js';
 import requestsRouter from './routes/requests.js';
 import inquiriesRouter from './routes/inquiries.js';
 import analyticsRouter from './routes/analytics.js';
+import collectionsRouter from './routes/collections.js';
 
 dotenv.config();
 
@@ -52,6 +53,7 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/requests', requestsRouter);
 app.use('/api/inquiries', inquiriesRouter);
 app.use('/api/analytics', analyticsRouter);
+app.use('/api/collections', collectionsRouter);
 
 // Health check endpoint
 app.get('/health', (req, res) => {

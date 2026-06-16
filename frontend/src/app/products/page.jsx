@@ -172,16 +172,16 @@ function CatalogContent() {
   };
 
   // Check if any filter is active
-  const hasActiveFilters = 
-    selectedCategory !== 'all' || 
-    selectedSubcat !== 'all' || 
-    selectedCol !== 'all' || 
-    selectedMetal !== 'all' || 
-    selectedPurity !== 'all' || 
-    selectedStone !== 'all' || 
-    selectedWeight !== 'all' || 
-    selectedGender !== 'all' ||
-    searchQuery !== '';
+  const activeFilterCount = [
+    selectedCategory !== 'all',
+    selectedSubcat !== 'all',
+    selectedCol !== 'all',
+    selectedMetal !== 'all',
+    selectedPurity !== 'all',
+    selectedStone !== 'all',
+    selectedWeight !== 'all',
+    selectedGender !== 'all'
+  ].filter(Boolean).length;
 
   return (
     <div className="bg-[#F7F5F0] min-h-screen px-6 md:px-24 py-10 md:py-16 font-sans">
@@ -353,19 +353,268 @@ function CatalogContent() {
           </div>
         )}
 
-        {/* ── MOBILE FILTER BAR ── */}
-        <div className="flex md:hidden justify-between items-center bg-white border border-[#D8D2C5]/80 p-3 mb-6">
-          <button 
-            onClick={() => setMobileFiltersOpen(true)}
-            className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#161412]"
+        {/* ── MOBILE FILTER OVERHAUL ── */}
+        
+        {/* 1. Sticky Search Bar (Mobile only) */}
+        <div className="sticky top-0 z-30 bg-[#F7F5F0] border-b border-[#D8D2C5] px-4 py-3 md:hidden -mx-6">
+          <input
+            type="text"
+            placeholder="Search products by SKU code or name..."
+            value={searchQuery}
+            onChange={(e) => updateUrlParam('search', e.target.value)}
+            className="w-full h-11 px-4 bg-white border border-[#D8D2C5] focus:outline-none focus:border-[#8A6F3F] text-xs rounded-sm"
+          />
+        </div>
+
+        {/* 2. Category Pills Row (Mobile only) */}
+        <div className="flex gap-2 overflow-x-auto scrollbar-none px-4 py-3 border-b border-[#D8D2C5] md:hidden -mx-6 bg-[#F7F5F0]">
+          <button
+            onClick={() => {
+              updateUrlParam('category', 'all');
+              updateUrlParam('subcategory', 'all');
+            }}
+            className={`flex-shrink-0 px-4 h-8 rounded-full text-xs font-semibold border transition-all ${
+              selectedCategory === 'all'
+                ? 'bg-[#161412] text-white border-[#161412]'
+                : 'bg-white text-[#4A4640] border-[#D8D2C5]'
+            }`}
           >
-            <Filter size={14} />
-            Filters / Categories
+            All
           </button>
-          <div className="text-xs text-[#8A8270]">
-            {products.length} Products
+          {categories.map((cat) => (
+            <button
+              key={cat._id}
+              onClick={() => {
+                updateUrlParam('category', cat.slug);
+                updateUrlParam('subcategory', 'all');
+              }}
+              className={`flex-shrink-0 px-4 h-8 rounded-full text-xs font-semibold border transition-all ${
+                selectedCategory === cat.slug
+                  ? 'bg-[#161412] text-white border-[#161412]'
+                  : 'bg-white text-[#4A4640] border-[#D8D2C5]'
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+
+        {/* 3. Sticky Filter/Sort Trigger Bar (Mobile only) */}
+        <div className="sticky top-[57px] z-20 flex items-center justify-between px-4 py-2.5 bg-[#F7F5F0] border-b border-[#D8D2C5] md:hidden -mx-6">
+          <span className="text-xs text-[#8A8270]">{products.length} results</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setMobileFiltersOpen(true)}
+              className="flex items-center gap-1.5 px-3 h-8 border border-[#D8D2C5] bg-white text-xs font-semibold rounded-sm"
+            >
+              <Filter size={13} /> Filter
+              {activeFilterCount > 0 && (
+                <span className="bg-[#8A6F3F] text-white text-[9px] rounded-full w-4 h-4 flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+            <select
+              value={selectedSort}
+              onChange={(e) => updateUrlParam('sort', e.target.value)}
+              className="h-8 border border-[#D8D2C5] bg-white text-xs px-2 rounded-sm"
+            >
+              <option value="newest">Newest</option>
+              <option value="weight-asc">Weight ↑</option>
+              <option value="weight-desc">Weight ↓</option>
+              <option value="featured">Featured</option>
+            </select>
           </div>
         </div>
+
+        {/* 4. Bottom Sheet Filter Panel (Mobile only) */}
+        <div className={`fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-2xl shadow-2xl transition-transform duration-300 md:hidden ${
+          mobileFiltersOpen ? 'translate-y-0' : 'translate-y-full'
+        }`}>
+          {/* Handle bar */}
+          <div className="flex justify-center pt-3 pb-2">
+            <div className="w-10 h-1 bg-[#D8D2C5] rounded-full" />
+          </div>
+          
+          {/* Filter header */}
+          <div className="flex justify-between items-center px-5 pb-4 border-b border-[#D8D2C5]">
+            <h3 className="font-serif italic text-lg font-bold">Filter Products</h3>
+            <button onClick={() => setMobileFiltersOpen(false)} className="p-1">
+              <X size={20} />
+            </button>
+          </div>
+          
+          {/* Scrollable filter content */}
+          <div className="overflow-y-auto max-h-[60vh] px-5 py-4 space-y-6 text-left">
+            {/* Purity */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">Gold Purity</h4>
+              <div className="flex flex-wrap gap-2">
+                {PURITY_OPTIONS.map(opt => (
+                  <button
+                    key={opt}
+                    onClick={() => updateUrlParam('purity', opt)}
+                    className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                      selectedPurity === opt 
+                        ? 'bg-[#161412] text-white border-[#161412]' 
+                        : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+                <button
+                  onClick={() => updateUrlParam('purity', 'all')}
+                  className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                    selectedPurity === 'all' 
+                      ? 'bg-[#161412] text-white border-[#161412]' 
+                      : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                  }`}
+                >
+                  All Purities
+                </button>
+              </div>
+            </div>
+
+            {/* Metal */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">Metal Type</h4>
+              <div className="flex flex-wrap gap-2">
+                {METAL_OPTIONS.map(opt => (
+                  <button
+                    key={opt}
+                    onClick={() => updateUrlParam('metal', opt)}
+                    className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                      selectedMetal === opt 
+                        ? 'bg-[#161412] text-white border-[#161412]' 
+                        : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+                <button
+                  onClick={() => updateUrlParam('metal', 'all')}
+                  className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                    selectedMetal === 'all' 
+                      ? 'bg-[#161412] text-white border-[#161412]' 
+                      : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                  }`}
+                >
+                  All Metals
+                </button>
+              </div>
+            </div>
+
+            {/* Weight */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">Weight Range</h4>
+              <div className="flex flex-wrap gap-2">
+                {WEIGHT_OPTIONS.map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => updateUrlParam('weight', opt.value)}
+                    className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                      selectedWeight === opt.value 
+                        ? 'bg-[#161412] text-white border-[#161412]' 
+                        : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => updateUrlParam('weight', 'all')}
+                  className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                    selectedWeight === 'all' 
+                      ? 'bg-[#161412] text-white border-[#161412]' 
+                      : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                  }`}
+                >
+                  All Weights
+                </button>
+              </div>
+            </div>
+
+            {/* Stone */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">Stone Type</h4>
+              <div className="flex flex-wrap gap-2">
+                {STONE_OPTIONS.map(opt => (
+                  <button
+                    key={opt}
+                    onClick={() => updateUrlParam('stone', opt)}
+                    className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                      selectedStone === opt 
+                        ? 'bg-[#161412] text-white border-[#161412]' 
+                        : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+                <button
+                  onClick={() => updateUrlParam('stone', 'all')}
+                  className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                    selectedStone === 'all' 
+                      ? 'bg-[#161412] text-white border-[#161412]' 
+                      : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                  }`}
+                >
+                  All Stones
+                </button>
+              </div>
+            </div>
+
+            {/* Gender */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">Gender Demographic</h4>
+              <div className="flex flex-wrap gap-2">
+                {GENDER_OPTIONS.map(opt => (
+                  <button
+                    key={opt}
+                    onClick={() => updateUrlParam('gender', opt)}
+                    className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                      selectedGender === opt 
+                        ? 'bg-[#161412] text-white border-[#161412]' 
+                        : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+                <button
+                  onClick={() => updateUrlParam('gender', 'all')}
+                  className={`px-3 py-1.5 border text-xs font-semibold rounded-full transition-all ${
+                    selectedGender === 'all' 
+                      ? 'bg-[#161412] text-white border-[#161412]' 
+                      : 'bg-[#F7F5F0] text-[#4A4640] border-[#D8D2C5]'
+                  }`}
+                >
+                  All Demographics
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          {/* Apply button pinned to bottom */}
+          <div className="px-5 py-4 border-t border-[#D8D2C5] bg-white">
+            <button
+              onClick={() => setMobileFiltersOpen(false)}
+              className="w-full h-12 bg-[#161412] hover:bg-[#8A6F3F] text-white text-xs font-bold uppercase tracking-wider rounded-sm transition-colors"
+            >
+              Show {products.length} Results
+            </button>
+          </div>
+        </div>
+
+        {/* Backdrop */}
+        {mobileFiltersOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-40 md:hidden"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+        )}
 
         {/* ── CORE WORKSPACE GRID ── */}
         <div className="grid grid-cols-12 gap-8 items-start">
@@ -673,7 +922,7 @@ function CatalogContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {products.map((product) => {
                   const img = product.media?.images?.[0] || '/images/media__1781594505197.jpg';
                   const inCart = isItemInCart(product.sku);
@@ -683,8 +932,8 @@ function CatalogContent() {
                       key={product.sku}
                       className="group bg-white border border-[#D8D2C5]/60 hover:shadow-md hover:border-[#8A6F3F]/30 transition-all duration-300 flex flex-col justify-between"
                     >
-                      {/* Thumbnail Cover */}
-                      <div className="relative aspect-square bg-[#F7F5F0] overflow-hidden">
+                      {/* Thumbnail Cover - aspect-[3/4] taller for B2B layouts */}
+                      <div className="relative aspect-[3/4] bg-[#F7F5F0] overflow-hidden">
                         <img 
                           src={img} 
                           alt={product.name} 
@@ -693,20 +942,17 @@ function CatalogContent() {
                         
                         {/* Lock overlay if locked category and guest */}
                         {product.isLockedForUser && (
-                          <div className="absolute inset-0 bg-[#F7F5F0]/90 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
-                            <Lock className="text-[#8A6F3F] mb-2" size={24} />
-                            <span className="text-xs uppercase tracking-widest text-[#161412] font-bold">
-                              Restricted Access
+                          <div className="absolute inset-0 bg-white/60 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+                            <Lock className="text-[#8A6F3F] mb-1.5" size={20} />
+                            <span className="text-[10px] uppercase tracking-wider font-bold text-[#8A6F3F] text-center px-4 leading-tight">
+                              Request Access
                             </span>
-                            <p className="text-[10px] text-[#8A8270] mt-1 max-w-[150px]">
-                              Unlock category via request button.
-                            </p>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 requestCategoryAccess(product.category._id || product.category);
                               }}
-                              className="mt-4 px-4 py-1.5 border border-[#8A6F3F] text-[9px] uppercase tracking-wider text-[#8A6F3F] font-bold hover:bg-[#8A6F3F] hover:text-white transition-colors"
+                              className="mt-3 px-3 py-1 border border-[#8A6F3F] text-[9px] uppercase tracking-wider text-[#8A6F3F] font-bold bg-white/95 hover:bg-[#8A6F3F] hover:text-white transition-colors"
                             >
                               Request Access
                             </button>
@@ -715,7 +961,7 @@ function CatalogContent() {
                         
                         {/* New Arrival / Featured Badge */}
                         {!product.isLockedForUser && (
-                          <div className="absolute top-2 left-2 flex flex-col gap-1.5">
+                          <div className="absolute top-2 left-2 flex flex-col gap-1">
                             {product.isNewArrival && (
                               <span className="bg-[#8A6F3F] text-white text-[8px] uppercase tracking-widest px-2 py-0.5 font-bold">
                                 New
@@ -730,46 +976,35 @@ function CatalogContent() {
                         )}
                       </div>
 
-                      {/* Body Content */}
-                      <div className="p-4 flex-grow flex flex-col justify-between items-start text-left">
+                      {/* Card Info Footer */}
+                      <div className="p-3 md:p-4 flex-grow flex flex-col justify-between items-start text-left">
                         <div className="w-full">
                           <span className="block font-sans text-[9px] uppercase tracking-wider text-[#8A6F3F] font-bold">
                             {product.sku}
                           </span>
-                          <h4 className="font-serif text-sm text-[#161412] font-semibold mt-1 truncate hover:text-[#8A6F3F] transition-colors">
+                          <h4 className="font-serif text-[13px] md:text-sm text-[#161412] font-semibold mt-0.5 line-clamp-2 leading-tight">
                             {product.isLockedForUser ? (
                               <span>{product.name}</span>
                             ) : (
-                              <a href={`/product/${product.slug}`}>{product.name}</a>
+                              <a href={`/product/${product.slug}`} className="hover:text-[#8A6F3F] transition-colors">{product.name}</a>
                             )}
                           </h4>
-                          <span className="text-[10px] text-[#8A8270] block mt-0.5">
-                            {product.subcategory}
-                          </span>
-                        </div>
-
-                        {/* Specs Strip */}
-                        <div className="w-full border-t border-[#D8D2C5]/30 mt-3 pt-3 flex justify-between items-baseline">
-                          <span className="text-[11px] font-serif italic font-semibold text-[#161412]">
+                          <span className="text-[10px] text-[#8A8270] block mt-1">
                             {product.weight}g
                           </span>
-                          <span className="text-[10px] text-[#8A8270]">
-                            {product.purity} Gold
-                          </span>
                         </div>
 
-                        {/* Action buttons */}
+                        {/* Action button: min 44px tap target height (h-11) on mobile */}
                         {!product.isLockedForUser && (
                           <button
                             onClick={() => addToCart(product)}
-                            disabled={inCart}
-                            className={`w-full mt-4 h-9 text-[10px] uppercase tracking-widest font-semibold transition-colors duration-300 rounded-sm border ${
+                            className={`w-full mt-3 h-11 text-[10px] uppercase tracking-widest font-bold transition-all duration-300 rounded-sm border ${
                               inCart
-                                ? 'bg-white border-[#D8D2C5] text-[#8A8270] cursor-default'
+                                ? 'bg-[#8A6F3F] border-[#8A6F3F] text-white'
                                 : 'bg-[#161412] border-[#161412] hover:bg-[#8A6F3F] hover:border-[#8A6F3F] text-white'
                             }`}
                           >
-                            {inCart ? 'In Inquiry Bag' : 'Add to Inquiry'}
+                            {inCart ? '✓ Added' : 'Add to Inquiry'}
                           </button>
                         )}
                       </div>
