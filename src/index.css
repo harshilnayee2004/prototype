@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #F7F5F0;
+  --ink: #161412;
+  --ink-soft: #4A4640;
+  --line: #D8D2C5;
+  --accent: #8A6F3F;
+  --white: #FFFFFF;
+  --wa-green: #25D366;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: theme('fontFamily.sans');
+}
+
+::selection {
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+
