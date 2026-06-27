@@ -6,6 +6,7 @@ import InquiryDrawer from '../components/InquiryDrawer';
 import { CONTACT } from '../config/contact';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import Preloader from '../components/Preloader';
 
 export const metadata = {
   title: 'Yash Ornaments | Premium B2B Wholesale Jewellery Portal',
@@ -26,6 +27,7 @@ export default function RootLayout({ children }) {
         <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Google+Sans+Flex:opsz,wght@6..144,100..900&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <Preloader />
         <UserRoleProvider>
           <InquiryProvider>
             <div className="flex flex-col min-h-screen bg-[#F7F5F0] text-[#161412] antialiased">
@@ -88,7 +90,25 @@ export default function RootLayout({ children }) {
                       Navigate
                     </span>
                     <ul className="space-y-2">
-                      {['Collections', 'Products', 'Gallery', 'About', 'Contact'].map((link) => (
+                      {['Collections', 'Products'].map((link) => (
+                        <li key={link}>
+                          <Link 
+                            href={`/${link.toLowerCase()}`}
+                            className="font-sans text-xs text-[#4A4640] hover:text-[#161412] transition-colors"
+                          >
+                            {link}
+                          </Link>
+                        </li>
+                      ))}
+                      <li>
+                        <Link 
+                          href="/products-3d"
+                          className="font-sans text-xs text-[#8A6F3F] font-semibold hover:text-[#161412] transition-colors"
+                        >
+                          Products in 3D
+                        </Link>
+                      </li>
+                      {['Gallery', 'About', 'Contact'].map((link) => (
                         <li key={link}>
                           <Link 
                             href={`/${link.toLowerCase()}`}

@@ -9,9 +9,10 @@ const InquiryContext = createContext();
 export function InquiryProvider({ children }) {
   const [cartItems, setCartItems] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlistItems, setWishlistItems] = useState([]);
   const { user } = useUserRole();
 
-  // Load cart items from localStorage on mount
+  // Load cart items and wishlist from localStorage on mount
   useEffect(() => {
     const savedCart = localStorage.getItem('yash_inquiry_cart');
     if (savedCart) {
@@ -21,12 +22,27 @@ export function InquiryProvider({ children }) {
         console.error('Error loading cart:', e);
       }
     }
+
+    const savedWishlist = localStorage.getItem('yash_wishlist');
+    if (savedWishlist) {
+      try {
+        setWishlistItems(JSON.parse(savedWishlist));
+      } catch (e) {
+        console.error('Error loading wishlist:', e);
+      }
+    }
   }, []);
 
   // Save cart items to localStorage on change
   const saveCart = (items) => {
     setCartItems(items);
     localStorage.setItem('yash_inquiry_cart', JSON.stringify(items));
+  };
+
+  // Save wishlist items to localStorage on change
+  const saveWishlist = (items) => {
+    setWishlistItems(items);
+    localStorage.setItem('yash_wishlist', JSON.stringify(items));
   };
 
   const addToCart = (product) => {
@@ -44,9 +60,9 @@ export function InquiryProvider({ children }) {
       slug: product.slug,
       name: product.name,
       weight: product.weight,
-      purity: product.purity,
+      purity: product.purity || '22KT',
       metalType: product.metalType,
-      thumbnail: product.media?.images?.[0] || '/images/media__1781594505197.jpg'
+      thumbnail: product.media?.images?.[0] || product.thumbnail || '/images/media__1781595410539.jpg'
     }];
     saveCart(updated);
     return true;
@@ -63,6 +79,29 @@ export function InquiryProvider({ children }) {
 
   const isItemInCart = (sku) => {
     return cartItems.some(item => item.sku === sku);
+  };
+
+  const toggleWishlist = (product) => {
+    const exists = wishlistItems.some(item => item.sku === product.sku);
+    let updated;
+    if (exists) {
+      updated = wishlistItems.filter(item => item.sku !== product.sku);
+    } else {
+      updated = [...wishlistItems, {
+        sku: product.sku,
+        slug: product.slug,
+        name: product.name,
+        weight: product.weight,
+        purity: product.purity || '22KT',
+        metalType: product.metalType,
+        thumbnail: product.media?.images?.[0] || product.thumbnail || '/images/media__1781595410539.jpg'
+      }];
+    }
+    saveWishlist(updated);
+  };
+
+  const isInWishlist = (sku) => {
+    return wishlistItems.some(item => item.sku === sku);
   };
 
   const submitWhatsAppInquiry = async () => {
@@ -139,7 +178,10 @@ export function InquiryProvider({ children }) {
         removeFromCart,
         clearCart,
         isItemInCart,
-        submitWhatsAppInquiry
+        submitWhatsAppInquiry,
+        wishlistItems,
+        toggleWishlist,
+        isInWishlist
       }}
     >
       {children}

@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env*.local
 
+# Large files & media
+*.mp4
+*.zip
+*.mov
+

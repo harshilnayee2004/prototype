@@ -5,7 +5,7 @@ export const PRODUCTS = [
     name: 'Floral Ruby Lotus Ring', 
     category: 'Rings', 
     featured: true, 
-    image: '/images/media__1781594505197.jpg',
+    image: '/images/media__1781594496022.jpg',
     description: 'Handcrafted 22kt gold ring featuring an oval-cut natural ruby centerpiece, framed with delicate diamond-set circles in a floral motif.',
     weight: '5.2 grams',
     purity: '22kt Hallmarked Gold',

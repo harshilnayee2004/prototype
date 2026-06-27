@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { RefreshCw, MessageSquare, Plus, Check } from 'lucide-react';
 import { CONTACT } from '../../../config/contact';
 import { apiFetch } from '../../../utils/api';
+import { MOCK_PRODUCTS } from '../../../data/mockProducts';
+import { MOCK_ACCESS_REQUESTS } from '../../../data/mockAccessRequests';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
@@ -21,48 +23,42 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
-  // Load product details
+  // Load product details statically
   useEffect(() => {
-    async function loadProduct() {
-      if (!slug) return;
-      setLoading(true);
-      try {
-        const res = await apiFetch(`/api/products/${slug}`);
-        if (res.ok) {
-          const data = await res.json();
-          const found = data.product;
-          if (found) {
-            setProduct(found);
-            
-            // Log view analytics in DB
-            apiFetch('/api/analytics', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ productId: found._id })
-            }).catch(e => console.log('Analytics view log skipped'));
+    if (!slug) return;
+    setLoading(true);
 
-            // Load related items in same subcategory / category
-            const catRes = await apiFetch(`/api/products?category=${found.category?.slug || found.category}`);
-            if (catRes.ok) {
-              const catData = await catRes.json();
-              const related = catData.products.filter(p => 
-                p.sku !== found.sku &&
-                !p.isLockedForUser
-              ).slice(0, 4);
-              setRelatedProducts(related);
-            }
-          } else {
-            setProduct(null);
-          }
+    const found = MOCK_PRODUCTS.find(p => p.slug === slug);
+    if (found) {
+      const isLocked = found.category?.isLocked;
+      const cleanProd = { ...found };
+
+      if (isLocked && user?.role !== 'Admin') {
+        // Check if there is an approved request in mock requests
+        const hasAccess = MOCK_ACCESS_REQUESTS.some(r => 
+          r.userId?._id === user?._id && 
+          r.categoryId?._id === found.category?._id && 
+          r.approved
+        );
+        if (!hasAccess) {
+          cleanProd.isLockedForUser = true;
+          cleanProd.description = 'This product is in a locked category. Request access to unlock.';
         }
-      } catch (err) {
-        console.error('Error loading product:', err);
-      } finally {
-        setLoading(false);
       }
+
+      setProduct(cleanProd);
+
+      // Load related items
+      const related = MOCK_PRODUCTS.filter(p => 
+        p.category?._id === found.category?._id && 
+        p.sku !== found.sku
+      ).slice(0, 4);
+      setRelatedProducts(related);
+    } else {
+      setProduct(null);
     }
-    loadProduct();
-  }, [slug]);
+    setLoading(false);
+  }, [slug, user]);
 
   if (loading) {
     return (
@@ -132,7 +128,7 @@ export default function ProductDetailPage() {
               <ScrollReveal>
                 <div className="relative aspect-[3/4] bg-white border border-[#D8D2C5] overflow-hidden">
                   <img 
-                    src={product.media?.images?.[activeImageIdx] || '/images/media__1781594505197.jpg'} 
+                    src={product.media?.images?.[activeImageIdx] || '/images/media__1781595410539.jpg'} 
                     alt={product.name} 
                     className="w-full h-full object-cover"
                   />
@@ -149,7 +145,7 @@ export default function ProductDetailPage() {
                     setActiveImageIdx(idx);
                   }}
                 >
-                  {(product.media?.images?.length > 0 ? product.media.images : ['/images/media__1781594505197.jpg']).map((imgUrl, idx) => (
+                  {(product.media?.images?.length > 0 ? product.media.images : ['/images/media__1781595410539.jpg']).map((imgUrl, idx) => (
                     <div key={idx} className="w-full h-full flex-shrink-0 snap-start relative">
                       <img src={imgUrl} alt={`${product.name}-${idx}`} className="w-full h-full object-cover" />
                     </div>
@@ -270,7 +266,7 @@ export default function ProductDetailPage() {
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               {relatedProducts.map((p) => {
-                const img = p.media?.images?.[0] || '/images/media__1781594505197.jpg';
+                const img = p.media?.images?.[0] || '/images/media__1781595410539.jpg';
                 return (
                   <div key={p.sku} className="group bg-white border border-[#D8D2C5]/60 hover:shadow-md transition-all duration-300 flex flex-col justify-between">
                     <Link href={`/product/${p.slug}`} className="relative aspect-square overflow-hidden bg-[#F7F5F0] block">

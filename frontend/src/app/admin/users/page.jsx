@@ -2,53 +2,46 @@
 
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, UserCheck, UserX, Search, Shield } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
+import { MOCK_DEALERS } from '../../../data/mockDealers';
 
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All'); // All, Approved, Pending, Rejected
-
-  async function loadUsers() {
-    try {
-      setLoading(true);
-      const res = await apiFetch('/api/analytics');
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data.recentUsers || []);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    loadUsers();
+    // Load from MOCK_DEALERS or from localStorage if modified locally
+    const saved = localStorage.getItem('yash_mock_dealers');
+    if (saved) {
+      try {
+        setUsers(JSON.parse(saved));
+      } catch (e) {
+        setUsers(MOCK_DEALERS);
+      }
+    } else {
+      setUsers(MOCK_DEALERS);
+    }
+    setLoading(false);
   }, []);
 
-  const handleStatusChange = async (userId, newStatus) => {
-    try {
-      // In a real app we'd call an update user API
-      // Let's mock the API call and update local state
-      setUsers(prev => prev.map(u => u._id === userId ? { ...u, status: newStatus } : u));
-      
-      // Attempt backend update if route available
-      await apiFetch('/api/auth/status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, status: newStatus })
-      });
-      alert(`Dealer status updated to: ${newStatus}`);
-    } catch (err) {
-      console.log('Using local mock status toggle');
-    }
+  const handleStatusChange = (userId, newStatus) => {
+    const updated = users.map(u => u._id === userId ? { ...u, status: newStatus } : u);
+    setUsers(updated);
+    localStorage.setItem('yash_mock_dealers', JSON.stringify(updated));
   };
 
-  const filteredUsers = filter === 'All' 
-    ? users 
-    : users.filter(u => u.status === filter);
+  const filteredUsers = users.filter(u => {
+    const matchesFilter = filter === 'All' ? true : u.status === filter;
+    const matchesSearch = 
+      u.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.state.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (u.email && u.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.mobile && u.mobile.includes(searchTerm));
+    return matchesFilter && matchesSearch;
+  });
 
   if (loading) {
     return (
@@ -61,7 +54,7 @@ export default function AdminUsers() {
   return (
     <div className="space-y-8 text-left font-sans">
       
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
         <div>
           <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
             Dealer Vetting & Onboardings
@@ -71,21 +64,36 @@ export default function AdminUsers() {
           </p>
         </div>
 
-        {/* Filter Toolbar */}
-        <div className="flex gap-2 bg-white border border-[#D8D2C5] p-1.5 rounded-sm">
-          {['All', 'Pending', 'Approved', 'Rejected'].map((opt) => (
-            <button
-              key={opt}
-              onClick={() => setFilter(opt)}
-              className={`px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm transition-all ${
-                filter === opt 
-                  ? 'bg-[#161412] text-white' 
-                  : 'text-[#4A4640] hover:text-[#161412]'
-              }`}
-            >
-              {opt}
-            </button>
-          ))}
+        {/* Controls Toolbar */}
+        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          {/* Search Input */}
+          <div className="relative flex-grow sm:w-64">
+            <Search className="absolute left-3 top-2.5 text-[#8A8270]" size={16} />
+            <input
+              type="text"
+              placeholder="Search dealer, contact, city..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 pr-4 py-2 w-full border border-[#D8D2C5] rounded-sm text-xs focus:outline-none focus:border-[#8A6F3F] bg-white text-[#161412]"
+            />
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="flex gap-1 bg-white border border-[#D8D2C5] p-1 rounded-sm overflow-x-auto">
+            {['All', 'Pending', 'Approved', 'Rejected'].map((opt) => (
+              <button
+                key={opt}
+                onClick={() => setFilter(opt)}
+                className={`px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm transition-all whitespace-nowrap ${
+                  filter === opt 
+                    ? 'bg-[#161412] text-white' 
+                    : 'text-[#4A4640] hover:text-[#161412]'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -93,9 +101,14 @@ export default function AdminUsers() {
       <div className="bg-white border border-[#D8D2C5] rounded-sm shadow-sm overflow-hidden">
         <div className="divide-y divide-[#D8D2C5]/30">
           {filteredUsers.length === 0 ? (
-            <p className="text-xs text-[#8A8270] py-16 text-center font-serif italic">
-              No dealers found matching this status filter.
-            </p>
+            <div className="py-20 text-center flex flex-col items-center justify-center space-y-3">
+              <span className="font-serif italic text-xl text-[#8A8270]">
+                No dealers found matching criteria.
+              </span>
+              <p className="text-xs text-[#8A8270] max-w-xs">
+                Try loosening your filters or search terms to locate dealers.
+              </p>
+            </div>
           ) : (
             filteredUsers.map((u) => (
               <div 
@@ -124,15 +137,14 @@ export default function AdminUsers() {
                   </div>
                   
                   {/* Dealer meta fields */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs text-[#4A4640]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1.5 text-xs text-[#4A4640]">
                     <div><span className="text-[#8A8270]">Contact:</span> {u.name}</div>
                     <div><span className="text-[#8A8270]">Mobile:</span> {u.mobile}</div>
                     <div><span className="text-[#8A8270]">City:</span> {u.city}, {u.state}</div>
                     <div><span className="text-[#8A8270]">GSTIN:</span> {u.gstNumber || 'N/A'}</div>
                     <div><span className="text-[#8A8270]">Type:</span> {u.businessType || 'Retailer'}</div>
                     <div><span className="text-[#8A8270]">Email:</span> {u.email}</div>
-                    <div><span className="text-[#8A8270]">Device:</span> {u.tracking?.device || 'Desktop'}</div>
-                    <div><span className="text-[#8A8270]">IP:</span> {u.tracking?.ip || '127.0.0.1'}</div>
+                    <div><span className="text-[#8A8270]">Signed Up:</span> {new Date(u.createdAt).toLocaleDateString()}</div>
                   </div>
                 </div>
 

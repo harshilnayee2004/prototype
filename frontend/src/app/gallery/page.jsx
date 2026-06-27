@@ -4,7 +4,7 @@ import React from 'react';
 import ScrollReveal from '../../components/ScrollReveal';
 
 const GALLERY_IMAGES = [
-  { id: 'IMG-01', aspect: 'aspect-[3/4]', image: '/images/media__1781594505197.jpg', desc: 'Symmetrical lotus setting close-up.' },
+  { id: 'IMG-01', aspect: 'aspect-[3/4]', image: '/images/media__1781594505203.jpg', desc: 'Symmetrical gold chain mesh.' },
   { id: 'IMG-02', aspect: 'aspect-square', image: '/images/media__1781595410539.jpg', desc: 'Brilliant marquise diamonds array.' },
   { id: 'IMG-03', aspect: 'aspect-[4/5]', image: '/images/media__1781594496022.jpg', desc: 'Gold twig branch detailed hammerings.' },
   { id: 'IMG-04', aspect: 'aspect-[2/3]', image: '/images/media__1781594505203.jpg', desc: 'Fine solid gold chains rope mesh.' },
@@ -12,7 +12,7 @@ const GALLERY_IMAGES = [
   { id: 'IMG-06', aspect: 'aspect-square', image: '/images/media__1781594819798.png', desc: 'Bridal chokers emerald beads strands.' },
   { id: 'IMG-07', aspect: 'aspect-[4/5]', image: '/images/media__1781595261981.jpg', desc: 'Square emerald pave diamond halo.' },
   { id: 'IMG-08', aspect: 'aspect-[3/4]', image: '/images/media__1781595315639.jpg', desc: 'Polki meenakari bangles arrangement.' },
-  { id: 'IMG-09', aspect: 'aspect-square', image: '/images/media__1781590846238.png', desc: 'Traditional filigree Jhumkas hanging.' }
+  { id: 'IMG-09', aspect: 'aspect-square', image: '/images/media__1781594496022.jpg', desc: 'Traditional filigree Jhumkas hanging.' }
 ];
 
 export default function GalleryPage() {

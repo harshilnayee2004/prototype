@@ -2,68 +2,57 @@
 
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, CheckCircle, XCircle, Search, ShieldAlert } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
+import { MOCK_ACCESS_REQUESTS } from '../../../data/mockAccessRequests';
 
 export default function AdminAccessRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('All'); // All, Approved, Pending
-
-  async function loadRequests() {
-    try {
-      setLoading(true);
-      const res = await apiFetch('/api/requests');
-      if (res.ok) {
-        const data = await res.json();
-        setRequests(data.requests || []);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [filter, setFilter] = useState('All'); // All, Pending, Approved
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    loadRequests();
+    const saved = localStorage.getItem('yash_mock_access_requests');
+    if (saved) {
+      try {
+        setRequests(JSON.parse(saved));
+      } catch (e) {
+        setRequests(MOCK_ACCESS_REQUESTS);
+      }
+    } else {
+      setRequests(MOCK_ACCESS_REQUESTS);
+    }
+    setLoading(false);
   }, []);
 
-  const handleStatusChange = async (userId, categoryId, approvedState) => {
-    try {
-      // Optimistic local update
-      setRequests(prev => 
-        prev.map(r => 
-          (r.userId?._id === userId && r.categoryId?._id === categoryId) 
-            ? { ...r, approved: approvedState } 
-            : r
-        )
-      );
-
-      const res = await apiFetch('/api/requests', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, categoryId, approved: approvedState })
-      });
-
-      if (res.ok) {
-        alert(`Access request ${approvedState ? 'approved' : 'denied'}`);
-      } else {
-        const err = await res.json();
-        alert(`Failed to update status: ${err.message}`);
-        loadRequests(); // rollback
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Error updating request status. Reloading...');
-      loadRequests();
-    }
+  const handleStatusChange = (requestId, approvedState) => {
+    const updated = requests.map(r => 
+      r._id === requestId 
+        ? { ...r, approved: approvedState, status: approvedState ? 'Approved' : 'Pending' } 
+        : r
+    );
+    setRequests(updated);
+    localStorage.setItem('yash_mock_access_requests', JSON.stringify(updated));
   };
 
-  const filteredRequests = filter === 'All'
-    ? requests
-    : filter === 'Approved'
-      ? requests.filter(r => r.approved)
-      : requests.filter(r => !r.approved);
+  const filteredRequests = requests.filter(r => {
+    const matchesFilter = 
+      filter === 'All'
+        ? true
+        : filter === 'Approved'
+          ? r.approved
+          : !r.approved;
+
+    const u = r.userId || {};
+    const cat = r.categoryId || {};
+    const matchesSearch = 
+      (u.companyName && u.companyName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.name && u.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (cat.name && cat.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.city && u.city.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.state && u.state.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    return matchesFilter && matchesSearch;
+  });
 
   if (loading) {
     return (
@@ -75,7 +64,7 @@ export default function AdminAccessRequests() {
 
   return (
     <div className="space-y-8 text-left font-sans">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
         <div>
           <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
             Category Access Requests
@@ -85,21 +74,36 @@ export default function AdminAccessRequests() {
           </p>
         </div>
 
-        {/* Filter Toolbar */}
-        <div className="flex gap-2 bg-white border border-[#D8D2C5] p-1.5 rounded-sm">
-          {['All', 'Pending', 'Approved'].map((opt) => (
-            <button
-              key={opt}
-              onClick={() => setFilter(opt)}
-              className={`px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm transition-all ${
-                filter === opt 
-                  ? 'bg-[#161412] text-white' 
-                  : 'text-[#4A4640] hover:text-[#161412]'
-              }`}
-            >
-              {opt}
-            </button>
-          ))}
+        {/* Controls Toolbar */}
+        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          {/* Search Input */}
+          <div className="relative flex-grow sm:w-64">
+            <Search className="absolute left-3 top-2.5 text-[#8A8270]" size={16} />
+            <input
+              type="text"
+              placeholder="Search dealer, contact, category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 pr-4 py-2 w-full border border-[#D8D2C5] rounded-sm text-xs focus:outline-none focus:border-[#8A6F3F] bg-white text-[#161412]"
+            />
+          </div>
+
+          {/* Filter Toolbar */}
+          <div className="flex gap-1 bg-white border border-[#D8D2C5] p-1 rounded-sm overflow-x-auto">
+            {['All', 'Pending', 'Approved'].map((opt) => (
+              <button
+                key={opt}
+                onClick={() => setFilter(opt)}
+                className={`px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm transition-all whitespace-nowrap ${
+                  filter === opt 
+                    ? 'bg-[#161412] text-white' 
+                    : 'text-[#4A4640] hover:text-[#161412]'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -107,9 +111,12 @@ export default function AdminAccessRequests() {
       <div className="bg-white border border-[#D8D2C5] rounded-sm shadow-sm overflow-hidden">
         <div className="divide-y divide-[#D8D2C5]/30">
           {filteredRequests.length === 0 ? (
-            <div className="text-center py-16 font-serif italic text-[#8A8270] space-y-2">
-              <ShieldAlert className="mx-auto text-[#8A8270]/60" size={36} />
-              <p className="text-xs">No category access requests found.</p>
+            <div className="text-center py-20 font-serif italic text-[#8A8270] flex flex-col items-center justify-center space-y-3">
+              <ShieldAlert className="text-[#8A8270]/60 animate-pulse" size={40} />
+              <span className="text-lg">No category access requests found</span>
+              <p className="text-xs text-[#8A8270] max-w-xs font-sans not-italic leading-relaxed">
+                There are currently no access requests matching the selected filters.
+              </p>
             </div>
           ) : (
             filteredRequests.map((req) => {
@@ -117,7 +124,7 @@ export default function AdminAccessRequests() {
               const cat = req.categoryId || {};
               return (
                 <div 
-                  key={`${u._id || Math.random()}-${cat._id || Math.random()}`} 
+                  key={req._id} 
                   className="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 hover:bg-[#F7F5F0]/30 transition-colors"
                 >
                   {/* Info Column */}
@@ -140,7 +147,7 @@ export default function AdminAccessRequests() {
                     </div>
                     
                     {/* User Meta Fields */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-6 gap-y-1 text-xs text-[#4A4640]">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-6 gap-y-1.5 text-xs text-[#4A4640]">
                       <div><span className="text-[#8A8270]">Dealer:</span> {u.name || 'N/A'}</div>
                       <div><span className="text-[#8A8270]">Mobile:</span> {u.mobile || 'N/A'}</div>
                       <div><span className="text-[#8A8270]">Location:</span> {u.city ? `${u.city}, ${u.state}` : 'N/A'}</div>
@@ -153,14 +160,14 @@ export default function AdminAccessRequests() {
                   <div className="flex gap-2 w-full md:w-auto self-end md:self-center">
                     {!req.approved ? (
                       <button
-                        onClick={() => handleStatusChange(u._id, cat._id, true)}
+                        onClick={() => handleStatusChange(req._id, true)}
                         className="flex-1 sm:flex-none h-9 px-4 bg-[#161412] hover:bg-green-600 text-white text-[10px] uppercase tracking-wider font-bold rounded-sm flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <CheckCircle size={14} /> Approve Access
                       </button>
                     ) : (
                       <button
-                        onClick={() => handleStatusChange(u._id, cat._id, false)}
+                        onClick={() => handleStatusChange(req._id, false)}
                         className="flex-1 sm:flex-none h-9 px-4 border border-[#D8D2C5] hover:border-red-500 hover:text-red-500 text-[10px] uppercase tracking-wider font-bold rounded-sm flex items-center justify-center gap-1.5 text-[#8A8270] transition-colors"
                       >
                         <XCircle size={14} /> Revoke Access

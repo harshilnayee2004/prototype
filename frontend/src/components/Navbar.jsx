@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserRole } from '../context/UserRoleContext';
 import { useInquiry } from '../context/InquiryContext';
-import { Search, ShoppingBag, Menu, X, ChevronDown, User, ShieldAlert } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, ChevronDown, User, ShieldAlert, Heart, Sparkles } from 'lucide-react';
 
 const MEGAMENU_STRUCTURE = [
   {
@@ -89,11 +89,16 @@ export default function Navbar() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, switchRole, logoutUser, lockedCategories } = useUserRole();
-  const { cartItems, setCartOpen } = useInquiry();
+  const { cartItems, setCartOpen, wishlistItems } = useInquiry();
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchVal, setSearchVal] = useState('');
   const [hoveredCategory, setHoveredCategory] = useState(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Close mobile menu on route changes
   useEffect(() => {
@@ -114,25 +119,25 @@ export default function Navbar() {
     <header className="relative w-full bg-[#F7F5F0] border-b border-[#D8D2C5] z-40 font-sans">
       
       {/* ── TOP UTILITY STRIP ── */}
-      <div className="bg-[#161412] text-[#EDE9DF] text-[10px] uppercase tracking-[0.2em] px-6 md:px-24 py-2 flex justify-between items-center">
+      <div className="bg-[#161412] text-[#EDE9DF]/80 text-[9px] uppercase tracking-[0.25em] px-6 md:px-24 py-1.5 flex justify-between items-center border-b border-white/5">
         <div>Est. 1985 — Ahmedabad</div>
-        <div className="flex items-center gap-6">
-          
-
-          {user?.role === 'Admin' ? (
-            <Link href="/admin" className="hover:text-[#8A6F3F] transition-colors font-bold">
+        <div className="flex items-center gap-3">
+          {mounted && user?.role === 'Admin' ? (
+            <Link href="/admin" className="hover:text-white transition-colors font-semibold">
               Admin Panel
             </Link>
           ) : (
-            <span className="opacity-70">Wholesale Portal</span>
+            <span className="opacity-60 font-semibold">Wholesale Portal</span>
           )}
 
-          {user ? (
-            <button onClick={logoutUser} className="hover:text-[#8A6F3F] transition-colors font-bold">
+          <span className="text-white/20">|</span>
+
+          {mounted && user ? (
+            <button onClick={logoutUser} className="hover:text-white transition-colors font-semibold uppercase tracking-[0.25em] text-[9px]">
               Logout
             </button>
           ) : (
-            <Link href="/login" className="hover:text-[#8A6F3F] transition-colors font-bold">
+            <Link href="/login" className="hover:text-white transition-colors font-semibold">
               Login
             </Link>
           )}
@@ -143,12 +148,15 @@ export default function Navbar() {
       <div className="flex justify-between items-center px-6 md:px-24 py-4 md:py-6 gap-4">
         
         {/* Left: Brand Name */}
-        <Link 
-          href="/" 
-          className="font-serif italic text-xl md:text-2xl font-medium tracking-normal text-[#161412] hover:opacity-80 transition-opacity flex-shrink-0"
-        >
-          YASH ORNAMENTS
-        </Link>
+        <div className="flex flex-col items-center flex-shrink-0 relative group">
+          <Link 
+            href="/" 
+            className="font-serif italic text-xl md:text-2xl font-medium tracking-[0.08em] text-[#161412] pb-1.5 transition-opacity"
+          >
+            YASH ORNAMENTS
+          </Link>
+          <div className="w-[60%] h-[1px] bg-[#8A6F3F]/60 absolute bottom-1 left-[20%]" />
+        </div>
 
         {/* Center: Search Bar */}
         <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-grow max-w-lg relative">
@@ -157,12 +165,12 @@ export default function Navbar() {
             placeholder="Search products by SKU code or name..."
             value={searchVal}
             onChange={(e) => setSearchVal(e.target.value)}
-            className="w-full h-[42px] pl-4 pr-10 bg-white border border-[#D8D2C5] focus:outline-none focus:border-[#8A6F3F] text-xs font-sans text-[#161412] rounded-sm transition-colors"
+            className="w-full h-[42px] pl-4 pr-10 bg-white border border-[#D8D2C5] text-xs font-sans text-[#161412] rounded-lg transition-all duration-200 outline-none focus:border-[#8A6F3F] focus:shadow-[0_0_0_3px_rgba(138,111,63,0.08)]"
             id="global-search-input"
           />
           <button 
             type="submit" 
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8270] hover:text-[#8A6F3F]"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A6F3F] hover:opacity-85 transition-opacity"
             aria-label="Search"
           >
             <Search size={18} />
@@ -170,22 +178,42 @@ export default function Navbar() {
         </form>
 
         {/* Right: Actions (Cart) */}
-        <div className="flex items-center gap-6 flex-shrink-0">
+        <div className="flex items-center gap-5 flex-shrink-0">
+          {/* Wishlist Link */}
+          <Link 
+            href="/wishlist" 
+            className="hover:text-[#8A6F3F] transition-colors flex items-center gap-2 group"
+          >
+            <div className="relative p-1">
+              <Heart size={18} strokeWidth={1.5} />
+              {mounted && wishlistItems && wishlistItems.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#8A6F3F] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {wishlistItems.length}
+                </span>
+              )}
+            </div>
+            <span className="hidden sm:inline font-sans text-xs uppercase tracking-widest text-[#4A4640] group-hover:text-[#161412] font-medium">
+              Wishlist
+            </span>
+          </Link>
+
           {/* Inquiry Cart Icon Button */}
           <button 
             onClick={() => setCartOpen(true)}
-            className="relative p-1.5 hover:text-[#8A6F3F] transition-colors flex items-center gap-2 group"
+            className="hover:text-[#8A6F3F] transition-colors flex items-center gap-2 group"
             id="open-cart-btn"
           >
-            <ShoppingBag size={20} strokeWidth={1.5} />
-            <span className="hidden sm:inline font-sans text-xs uppercase tracking-widest text-[#4A4640] group-hover:text-[#161412]">
+            <div className="relative p-1">
+              <ShoppingBag size={18} strokeWidth={1.5} />
+              {mounted && cartItems.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#8A6F3F] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-scalePulse">
+                  {cartItems.length}
+                </span>
+              )}
+            </div>
+            <span className="hidden sm:inline font-sans text-xs uppercase tracking-widest text-[#4A4640] group-hover:text-[#161412] font-medium">
               Inquiry Bag
             </span>
-            {cartItems.length > 0 && (
-              <span className="absolute -top-1 -right-1.5 w-4.5 h-4.5 bg-[#8A6F3F] text-[#F7F5F0] text-[9px] font-bold rounded-full flex items-center justify-center animate-scalePulse">
-                {cartItems.length}
-              </span>
-            )}
           </button>
 
           {/* Mobile Search Button */}
@@ -211,19 +239,26 @@ export default function Navbar() {
       {/* ── DESKTOP MEGAMENU NAVIGATION ── */}
       <nav className="hidden md:flex justify-center border-t border-[#D8D2C5]/60 px-24 py-1 relative">
         <ul className="flex items-center gap-8 justify-center">
-          {MEGAMENU_STRUCTURE.map((cat) => (
-            <li 
-              key={cat.name}
-              onMouseEnter={() => setHoveredCategory(cat.name)}
-              onMouseLeave={() => setHoveredCategory(null)}
-              className="py-3"
-            >
-              <Link
-                href={`/products?category=${cat.slug}`}
-                className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A4640] hover:text-[#161412] relative pb-3 transition-colors"
+          {MEGAMENU_STRUCTURE.map((cat) => {
+            const activeCategory = searchParams.get('category');
+            const isActive = activeCategory === cat.slug;
+            return (
+              <li 
+                key={cat.name}
+                onMouseEnter={() => setHoveredCategory(cat.name)}
+                onMouseLeave={() => setHoveredCategory(null)}
+                className="py-3"
               >
-                {cat.name}
-              </Link>
+                <Link
+                  href={`/products?category=${cat.slug}`}
+                  className={`font-sans text-[11px] font-bold uppercase tracking-[0.2em] relative pb-2 transition-colors ${
+                    isActive
+                      ? 'text-[#1A1710] border-b-2 border-[#8A6F3F] font-semibold'
+                      : 'text-[#4A4640] hover:text-[#8A6F3F]'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
 
               {/* MEGAMENU CONTAINER */}
               {hoveredCategory === cat.name && (
@@ -271,7 +306,8 @@ export default function Navbar() {
                 </div>
               )}
             </li>
-          ))}
+          );
+        })}
         </ul>
       </nav>
 
@@ -327,6 +363,13 @@ export default function Navbar() {
           </div>
 
           <div className="pt-8 border-t border-[#D8D2C5]/60 space-y-2">
+            <Link 
+              href="/products-3d" 
+              onClick={() => setMobileMenuOpen(false)} 
+              className="block font-sans text-xs uppercase tracking-wider text-[#8A6F3F] font-bold flex items-center gap-1.5"
+            >
+              <Sparkles size={12} /> Products in 3D
+            </Link>
             <Link href="/collections" onClick={() => setMobileMenuOpen(false)} className="block font-sans text-xs uppercase tracking-wider text-[#4A4640]">
               Seasonal Collections
             </Link>

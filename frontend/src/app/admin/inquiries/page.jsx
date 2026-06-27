@@ -1,35 +1,34 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, MessageSquare, ChevronDown, ChevronUp, ExternalLink, Calendar } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
+import { RefreshCw, MessageSquare, ChevronDown, ChevronUp, ExternalLink, Calendar, Search } from 'lucide-react';
+import Link from 'next/link';
+import { MOCK_INQUIRIES } from '../../../data/mockInquiries';
 
 export default function AdminInquiries() {
   const [inquiries, setInquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    async function loadInquiries() {
-      try {
-        setLoading(true);
-        const res = await apiFetch('/api/inquiries');
-        if (res.ok) {
-          const data = await res.json();
-          setInquiries(data.inquiries || []);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadInquiries();
+    setInquiries(MOCK_INQUIRIES);
+    setLoading(false);
   }, []);
 
   const toggleExpand = (id) => {
     setExpandedId(expandedId === id ? null : id);
   };
+
+  const filteredInquiries = inquiries.filter(inq => {
+    const u = inq.userId || {};
+    const matchesSearch = 
+      (u.companyName && u.companyName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.name && u.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (u.mobile && u.mobile.includes(searchTerm)) ||
+      inq.products.some(p => p.sku.toLowerCase().includes(searchTerm.toLowerCase()) || p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    return matchesSearch;
+  });
 
   if (loading) {
     return (
@@ -42,28 +41,42 @@ export default function AdminInquiries() {
   return (
     <div className="space-y-8 text-left font-sans">
       
-      <div>
-        <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
-          Wholesale Inquiry History Logs
-        </h1>
-        <p className="text-xs text-[#8A8270] mt-1">
-          Review orders, total weight sheets, and direct product detail deep links.
-        </p>
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
+        <div>
+          <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
+            Wholesale Inquiry History Logs
+          </h1>
+          <p className="text-xs text-[#8A8270] mt-1">
+            Review orders, total weight sheets, and direct product detail deep links.
+          </p>
+        </div>
+
+        {/* Search Toolbar */}
+        <div className="relative w-full lg:w-72">
+          <Search className="absolute left-3 top-2.5 text-[#8A8270]" size={16} />
+          <input
+            type="text"
+            placeholder="Search company, dealer, SKU, name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 pr-4 py-2 w-full border border-[#D8D2C5] rounded-sm text-xs focus:outline-none focus:border-[#8A6F3F] bg-white text-[#161412]"
+          />
+        </div>
       </div>
 
       {/* Inquiry Logs Table list */}
       <div className="bg-white border border-[#D8D2C5] rounded-sm shadow-sm overflow-hidden">
         <div className="divide-y divide-[#D8D2C5]/30">
-          {inquiries.length === 0 ? (
+          {filteredInquiries.length === 0 ? (
             <div className="py-20 text-center flex flex-col items-center justify-center gap-2">
               <MessageSquare size={40} className="text-[#D8D2C5]" />
-              <span className="font-serif italic text-lg text-[#8A8270]">No inquiries logged.</span>
-              <p className="text-xs text-[#8A8270] max-w-[200px] mt-1">
-                Once dealers add products and click WhatsApp Inquiry, logs will record here.
+              <span className="font-serif italic text-lg text-[#8A8270]">No inquiries found.</span>
+              <p className="text-xs text-[#8A8270] max-w-xs mt-1">
+                We couldn't find any inquiries matching your search parameters.
               </p>
             </div>
           ) : (
-            inquiries.map((inq) => {
+            filteredInquiries.map((inq) => {
               const u = inq.userId || {};
               const isExpanded = expandedId === inq._id;
               
@@ -84,7 +97,7 @@ export default function AdminInquiries() {
                           ID: {inq._id.substring(inq._id.length - 8).toUpperCase()}
                         </span>
                       </div>
-                      <div className="text-xs text-[#4A4640] flex items-center gap-4">
+                      <div className="text-xs text-[#4A4640] flex items-center gap-4 flex-wrap">
                         <span className="flex items-center gap-1"><Calendar size={12} className="text-[#8A8270]" /> {new Date(inq.createdAt).toLocaleString()}</span>
                         <span>Dealer: {u.name || 'Anonymous'} ({u.mobile || 'No Phone'})</span>
                       </div>
@@ -145,7 +158,6 @@ export default function AdminInquiries() {
                                   <td className="py-3 px-4 text-center">
                                     <Link 
                                       href={`/product/${slug}`} 
-                                      target="_blank"
                                       className="text-[#8A6F3F] hover:underline inline-flex items-center gap-0.5"
                                     >
                                       Open <ExternalLink size={10} />

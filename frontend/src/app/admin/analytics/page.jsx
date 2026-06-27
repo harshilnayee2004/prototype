@@ -2,34 +2,32 @@
 
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, BarChart3, TrendingUp, Compass, Award } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
+import { MOCK_PRODUCTS } from '../../../data/mockProducts';
+import { MOCK_DEALERS } from '../../../data/mockDealers';
 
 export default function AdminAnalytics() {
-  const [stats, setStats] = useState(null);
-  const [trendingProducts, setTrendingProducts] = useState([]);
-  const [hotCategories, setHotCategories] = useState([]);
-  const [recentUsers, setRecentUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadAnalytics() {
-      try {
-        setLoading(true);
-        const res = await apiFetch('/api/analytics');
-        if (res.ok) {
-          const data = await res.json();
-          setStats(data.stats);
-          setTrendingProducts(data.trendingProducts || []);
-          setHotCategories(data.hotCategories || []);
-          setRecentUsers(data.recentUsers || []);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+  // Setup static mock state values
+  const recentUsers = MOCK_DEALERS.map((u, i) => ({
+    ...u,
+    tracking: {
+      browser: ['Chrome', 'Safari', 'Firefox', 'Edge'][i % 4],
+      device: ['Mobile', 'Mobile', 'Desktop', 'Tablet'][i % 4],
+      ip: `${103 + (i % 5)}.${12 + (i % 10)}.${24 + (i % 8)}.${90 + i}`
     }
-    loadAnalytics();
+  })).slice(0, 10);
+
+  const trendingProducts = [
+    { _id: 't_1', productId: MOCK_PRODUCTS[0], viewsCount: 342, inquiryCount: 42 },
+    { _id: 't_2', productId: MOCK_PRODUCTS[3] || MOCK_PRODUCTS[0], viewsCount: 298, inquiryCount: 35 },
+    { _id: 't_3', productId: MOCK_PRODUCTS[8] || MOCK_PRODUCTS[0], viewsCount: 256, inquiryCount: 28 },
+    { _id: 't_4', productId: MOCK_PRODUCTS[12] || MOCK_PRODUCTS[0], viewsCount: 212, inquiryCount: 19 },
+    { _id: 't_5', productId: MOCK_PRODUCTS[18] || MOCK_PRODUCTS[0], viewsCount: 184, inquiryCount: 14 }
+  ];
+
+  useEffect(() => {
+    setLoading(false);
   }, []);
 
   if (loading) {
@@ -55,7 +53,7 @@ export default function AdminAnalytics() {
       {/* Grid splits */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* A. Weight Range Analytics (Col 5) */}
+        {/* A. Gold Weight Range Progress Bars (Col 5) */}
         <div className="lg:col-span-5 bg-white border border-[#D8D2C5] p-5 rounded-sm shadow-sm space-y-4">
           <h3 className="font-serif italic text-base text-[#161412] font-bold border-b border-[#D8D2C5]/50 pb-2.5 flex items-center gap-2">
             <TrendingUp size={18} className="text-[#8A6F3F]" />
@@ -103,7 +101,7 @@ export default function AdminAnalytics() {
                 <tr className="border-b border-[#D8D2C5] text-[#8A8270]">
                   <th className="py-2 font-bold uppercase tracking-wider">Company</th>
                   <th className="py-2 font-bold uppercase tracking-wider">Location</th>
-                  <th className="py-2 font-bold uppercase tracking-wider">Browser</th>
+                  <th className="py-2 font-bold uppercase tracking-wider">Browser / OS</th>
                   <th className="py-2 font-bold uppercase tracking-wider">IP Address</th>
                 </tr>
               </thead>
@@ -112,8 +110,8 @@ export default function AdminAnalytics() {
                   <tr key={u._id} className="hover:bg-[#F7F5F0]/10">
                     <td className="py-3 font-semibold text-[#161412]">{u.companyName}</td>
                     <td className="py-3 text-[#4A4640]">{u.city}, {u.state}</td>
-                    <td className="py-3 text-[#8A8270]">{u.tracking?.browser || 'Chrome'} ({u.tracking?.device || 'Desktop'})</td>
-                    <td className="py-3 font-mono text-[11px] text-[#8A8270]">{u.tracking?.ip || '127.0.0.1'}</td>
+                    <td className="py-3 text-[#8A8270]">{u.tracking?.browser} ({u.tracking?.device})</td>
+                    <td className="py-3 font-mono text-[11px] text-[#8A8270]">{u.tracking?.ip}</td>
                   </tr>
                 ))}
               </tbody>
@@ -147,7 +145,7 @@ export default function AdminAnalytics() {
                 <div>
                   <span className="font-mono text-[#8A6F3F] font-bold block">{prod.sku}</span>
                   <h4 className="font-serif text-sm text-[#161412] font-semibold mt-0.5 truncate">{prod.name}</h4>
-                  <span className="text-[10px] text-[#8A8270]">{prod.subcategory}</span>
+                  <span className="text-[10px] text-[#8A8270]">{prod.category?.name || 'Gold'}</span>
                 </div>
                 
                 <div className="border-t border-[#D8D2C5]/30 pt-2 grid grid-cols-2 gap-4 text-center">

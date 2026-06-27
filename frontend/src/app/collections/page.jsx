@@ -4,26 +4,15 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ScrollReveal from '../../components/ScrollReveal';
 import { apiFetch } from '../../utils/api';
+import { MOCK_COLLECTIONS } from '../../data/mockProducts';
 
 export default function CollectionsPage() {
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadCollections() {
-      try {
-        const res = await apiFetch('/api/collections');
-        if (res.ok) {
-          const data = await res.json();
-          setCollections(data.collections);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadCollections();
+    setCollections(MOCK_COLLECTIONS);
+    setLoading(false);
   }, []);
 
   const aspects = ['aspect-[3/4]', 'aspect-square', 'aspect-[4/5]', 'aspect-[2/3]', 'aspect-[3/4]', 'aspect-square'];

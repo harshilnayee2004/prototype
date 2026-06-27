@@ -2,37 +2,26 @@
 
 import React, { useState, useEffect } from 'react';
 import { useUserRole } from '../../../context/UserRoleContext';
-import { RefreshCw, Lock, Unlock, CheckCircle, XCircle } from 'lucide-react';
-import { apiFetch } from '../../../utils/api';
+import { RefreshCw, Lock, Unlock } from 'lucide-react';
+import { MOCK_CATEGORIES } from '../../../data/mockProducts';
 
 export default function AdminCategories() {
   const { toggleCategoryLock, lockedCategories } = useUserRole();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Load categories locks
-  async function loadData() {
-    try {
-      setLoading(true);
-      const catRes = await apiFetch('/api/categories');
-      if (catRes.ok) {
-        const data = await catRes.json();
-        setCategories(data.categories);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadData();
-  }, []);
+    // Initialize lock status from UserRoleContext's active lockedCategories list
+    const initialized = MOCK_CATEGORIES.map(cat => ({
+      ...cat,
+      isLocked: lockedCategories.includes(cat._id)
+    }));
+    setCategories(initialized);
+    setLoading(false);
+  }, [lockedCategories]);
 
   const handleLockToggle = async (catId, currentLockState) => {
     const nextState = !currentLockState;
-    // Update local Categories list
     setCategories(prev => prev.map(c => c._id === catId ? { ...c, isLocked: nextState } : c));
     await toggleCategoryLock(catId, nextState);
   };

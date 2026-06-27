@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useUserRole } from '../../context/UserRoleContext';
 import { useInquiry } from '../../context/InquiryContext';
 import ScrollReveal from '../../components/ScrollReveal';
-import { Search, Filter, Lock, Unlock, Download, ChevronRight, RefreshCw, X } from 'lucide-react';
+import { Search, Filter, Lock, Unlock, Download, ChevronRight, RefreshCw, X, Heart } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
+import { MOCK_PRODUCTS, MOCK_CATEGORIES, MOCK_COLLECTIONS } from '../../data/mockProducts';
+import { MOCK_ACCESS_REQUESTS } from '../../data/mockAccessRequests';
 
 // Static filter options
 const METAL_OPTIONS = ['Gold', 'Rose Gold', 'White Gold', 'Platinum'];
@@ -25,7 +28,7 @@ function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, lockedCategories, requestCategoryAccess, pendingRequests } = useUserRole();
-  const { addToCart, isItemInCart } = useInquiry();
+  const { addToCart, isItemInCart, toggleWishlist, isInWishlist } = useInquiry();
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -51,25 +54,10 @@ function CatalogContent() {
   // Mobile filters overlay toggles
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Fetch categories & collections on mount
+  // Set categories & collections statically
   useEffect(() => {
-    async function loadMetadata() {
-      try {
-        const catRes = await apiFetch('/api/categories');
-        if (catRes.ok) {
-          const data = await catRes.json();
-          setCategories(data.categories);
-        }
-        const colRes = await apiFetch('/api/collections');
-        if (colRes.ok) {
-          const data = await colRes.json();
-          setCollections(data.collections);
-        }
-      } catch (err) {
-        console.error('Metadata loading error:', err);
-      }
-    }
-    loadMetadata();
+    setCategories(MOCK_CATEGORIES);
+    setCollections(MOCK_COLLECTIONS);
   }, []);
 
   // Sync state with url params
@@ -86,38 +74,120 @@ function CatalogContent() {
     setSearchQuery(searchParams.get('search') || '');
   }, [searchParams]);
 
-  // Load products based on active filters
+  // Load products based on active filters statically client-side
   useEffect(() => {
-    async function loadProducts() {
-      setLoading(true);
-      try {
-        // Construct query parameters
-        const params = new URLSearchParams();
-        if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory);
-        if (selectedSubcat && selectedSubcat !== 'all') params.append('subcategory', selectedSubcat);
-        if (selectedCol && selectedCol !== 'all') params.append('collection', selectedCol);
-        if (selectedMetal && selectedMetal !== 'all') params.append('metal', selectedMetal);
-        if (selectedPurity && selectedPurity !== 'all') params.append('purity', selectedPurity);
-        if (selectedStone && selectedStone !== 'all') params.append('stone', selectedStone);
-        if (selectedWeight && selectedWeight !== 'all') params.append('weight', selectedWeight);
-        if (selectedGender && selectedGender !== 'all') params.append('gender', selectedGender);
-        if (selectedSort) params.append('sort', selectedSort);
-        if (searchQuery) params.append('search', searchQuery);
+    setLoading(true);
+    const timer = setTimeout(() => {
+      let filtered = [...MOCK_PRODUCTS];
 
-        const res = await apiFetch(`/api/products?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(data.products);
-        }
-      } catch (err) {
-        console.error('Products loading error:', err);
-      } finally {
-        setLoading(false);
+      // 1. Text Search / Product Code Search
+      if (searchQuery) {
+        const query = searchQuery.trim().toLowerCase();
+        filtered = filtered.filter(p => 
+          p.sku.toLowerCase().includes(query) ||
+          p.name.toLowerCase().includes(query) ||
+          p.subcategory.toLowerCase().includes(query)
+        );
       }
-    }
 
-    loadProducts();
-  }, [selectedCategory, selectedSubcat, selectedCol, selectedMetal, selectedPurity, selectedStone, selectedWeight, selectedGender, selectedSort, searchQuery]);
+      // 2. Category / Subcategory
+      if (selectedCategory && selectedCategory !== 'all') {
+        filtered = filtered.filter(p => p.category.slug === selectedCategory);
+      }
+      if (selectedSubcat && selectedSubcat !== 'all') {
+        filtered = filtered.filter(p => p.subcategory.toLowerCase() === selectedSubcat.toLowerCase());
+      }
+
+      // 3. Collection
+      if (selectedCol && selectedCol !== 'all') {
+        filtered = filtered.filter(p => p.collectionRef.slug === selectedCol);
+      }
+
+      // 4. Metal Type
+      if (selectedMetal && selectedMetal !== 'all') {
+        filtered = filtered.filter(p => p.metalType.toLowerCase() === selectedMetal.toLowerCase());
+      }
+
+      // 5. Purity
+      if (selectedPurity && selectedPurity !== 'all') {
+        filtered = filtered.filter(p => p.purity.toLowerCase() === selectedPurity.toLowerCase());
+      }
+
+      // 6. Stone
+      if (selectedStone && selectedStone !== 'all') {
+        filtered = filtered.filter(p => p.stones.some(s => s.toLowerCase() === selectedStone.toLowerCase()));
+      }
+
+      // 7. Weight
+      if (selectedWeight && selectedWeight !== 'all') {
+        if (selectedWeight === '0-5g') {
+          filtered = filtered.filter(p => p.weight >= 0 && p.weight <= 5);
+        } else if (selectedWeight === '5-10g') {
+          filtered = filtered.filter(p => p.weight > 5 && p.weight <= 10);
+        } else if (selectedWeight === '10-20g') {
+          filtered = filtered.filter(p => p.weight > 10 && p.weight <= 20);
+        } else if (selectedWeight === '20-50g') {
+          filtered = filtered.filter(p => p.weight > 20 && p.weight <= 50);
+        } else if (selectedWeight === '50g+') {
+          filtered = filtered.filter(p => p.weight > 50);
+        }
+      }
+
+      // 8. Gender
+      if (selectedGender && selectedGender !== 'all') {
+        if (selectedGender === 'Men') {
+          filtered = filtered.filter(p => p.name.includes("Men") || p.subcategory.includes("Men"));
+        } else if (selectedGender === 'Kids') {
+          filtered = filtered.filter(p => p.name.includes("Kids") || p.subcategory.includes("Kids") || p.subcategory.includes("Nazariya"));
+        } else if (selectedGender === 'Women') {
+          filtered = filtered.filter(p => !p.name.includes("Men") && !p.subcategory.includes("Men") && !p.subcategory.includes("Kids") && !p.subcategory.includes("Nazariya"));
+        } else if (selectedGender === 'Unisex') {
+          filtered = filtered.filter(p => p.name.includes("Unisex") || p.subcategory.includes("Unisex"));
+        }
+      }
+
+      // 9. Sorting
+      if (selectedSort === 'weight-asc') {
+        filtered.sort((a, b) => a.weight - b.weight);
+      } else if (selectedSort === 'weight-desc') {
+        filtered.sort((a, b) => b.weight - a.weight);
+      } else if (selectedSort === 'featured') {
+        filtered.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+      } else {
+        filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      }
+
+      // 10. Process Locked Categories permissions dynamically
+      const processed = filtered.map(prod => {
+        const isCatLocked = prod.category?.isLocked;
+        const cleanProd = { ...prod };
+
+        if (isCatLocked && user?.role !== 'Admin') {
+          const hasAccess = MOCK_ACCESS_REQUESTS.some(r => 
+            r.userId?._id === user?._id && 
+            r.categoryId?._id === prod.category?._id && 
+            r.approved
+          );
+          const isPending = pendingRequests.includes(prod.category?._id);
+          
+          if (!hasAccess) {
+            cleanProd.isLockedForUser = true;
+            if (isPending) {
+              cleanProd.isPendingAccess = true;
+            }
+            cleanProd.description = 'This product is in a locked category. Request access to unlock.';
+            cleanProd.media = { images: ['/favicon.svg'], videos: [], pdfs: [] }; // Redact media
+          }
+        }
+        return cleanProd;
+      });
+
+      setProducts(processed);
+      setLoading(false);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [selectedCategory, selectedSubcat, selectedCol, selectedMetal, selectedPurity, selectedStone, selectedWeight, selectedGender, selectedSort, searchQuery, user, pendingRequests]);
 
   // Update URL params
   const updateUrlParam = (key, value) => {
@@ -136,30 +206,17 @@ function CatalogContent() {
   };
 
   // Handle Bulk SKU Search
-  const handleBulkSkuSubmit = async (e) => {
+  const handleBulkSkuSubmit = (e) => {
     e.preventDefault();
     if (!bulkSkuInput.trim()) return;
 
     setLoading(true);
-    try {
-      // Split on commas or newlines
-      const skus = bulkSkuInput.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
-      const res = await apiFetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skus })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data.products);
-        setBulkSkuInput('');
-        setBulkSkuOpen(false);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+    const skus = bulkSkuInput.split(/[\n,]+/).map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+    const matched = MOCK_PRODUCTS.filter(p => skus.includes(p.sku.toLowerCase()));
+    setProducts(matched);
+    setBulkSkuInput('');
+    setBulkSkuOpen(false);
+    setLoading(false);
   };
 
   // Trigger simulated catalog download (restricted to Admin)
@@ -182,6 +239,8 @@ function CatalogContent() {
     selectedWeight !== 'all',
     selectedGender !== 'all'
   ].filter(Boolean).length;
+
+  const hasActiveFilters = activeFilterCount > 0;
 
   return (
     <div className="bg-[#F7F5F0] min-h-screen px-6 md:px-24 py-10 md:py-16 font-sans">
@@ -924,7 +983,7 @@ function CatalogContent() {
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {products.map((product) => {
-                  const img = product.media?.images?.[0] || '/images/media__1781594505197.jpg';
+                  const img = product.media?.images?.[0] || '/images/media__1781595410539.jpg';
                   const inCart = isItemInCart(product.sku);
                   
                   return (
@@ -934,29 +993,67 @@ function CatalogContent() {
                     >
                       {/* Thumbnail Cover - aspect-[3/4] taller for B2B layouts */}
                       <div className="relative aspect-[3/4] bg-[#F7F5F0] overflow-hidden">
-                        <img 
-                          src={img} 
-                          alt={product.name} 
-                          className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-102"
-                        />
+                        {product.isLockedForUser ? (
+                          <img 
+                            src={img} 
+                            alt={product.name} 
+                            className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-102"
+                          />
+                        ) : (
+                          <Link href={`/product/${product.slug}`} className="block w-full h-full">
+                            <img 
+                              src={img} 
+                              alt={product.name} 
+                              className="w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-102 cursor-pointer"
+                            />
+                          </Link>
+                        )}
                         
                         {/* Lock overlay if locked category and guest */}
-                        {product.isLockedForUser && (
-                          <div className="absolute inset-0 bg-white/60 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
-                            <Lock className="text-[#8A6F3F] mb-1.5" size={20} />
-                            <span className="text-[10px] uppercase tracking-wider font-bold text-[#8A6F3F] text-center px-4 leading-tight">
-                              Request Access
-                            </span>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                requestCategoryAccess(product.category._id || product.category);
-                              }}
-                              className="mt-3 px-3 py-1 border border-[#8A6F3F] text-[9px] uppercase tracking-wider text-[#8A6F3F] font-bold bg-white/95 hover:bg-[#8A6F3F] hover:text-white transition-colors"
-                            >
-                              Request Access
-                            </button>
-                          </div>
+                        {product.isLockedForUser && (() => {
+                          const catId = product.category?._id || product.category;
+                          const isPending = pendingRequests.includes(catId);
+                          return (
+                            <div className="absolute inset-0 bg-white/60 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+                              <Lock className="text-[#8A6F3F] mb-1.5" size={20} />
+                              <span className="text-[10px] uppercase tracking-wider font-bold text-[#8A6F3F] text-center px-4 leading-tight">
+                                {isPending ? 'Pending Approval' : 'Request Access'}
+                              </span>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!isPending) {
+                                    requestCategoryAccess(catId);
+                                  }
+                                }}
+                                disabled={isPending}
+                                className={`mt-3 px-3 py-1 border text-[9px] uppercase tracking-wider font-bold transition-colors ${
+                                  isPending 
+                                    ? 'border-[#8A8270] text-[#8A8270] bg-[#F7F5F0]/90 cursor-not-allowed'
+                                    : 'border-[#8A6F3F] text-[#8A6F3F] bg-white/95 hover:bg-[#8A6F3F] hover:text-white'
+                                }`}
+                              >
+                                {isPending ? 'Pending Approval' : 'Request Access'}
+                              </button>
+                            </div>
+                          );
+                        })()}
+                        
+                        {/* Wishlist Heart Icon */}
+                        {!product.isLockedForUser && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              toggleWishlist(product);
+                            }}
+                            className="absolute top-2 right-2 p-1.5 rounded-full bg-white/80 hover:bg-white text-[#8A6F3F] hover:text-[#161412] transition-colors shadow-xs z-10"
+                          >
+                            <Heart 
+                              size={16} 
+                              className={isInWishlist(product.sku) ? 'fill-[#8A6F3F]' : ''} 
+                            />
+                          </button>
                         )}
                         
                         {/* New Arrival / Featured Badge */}
@@ -986,7 +1083,7 @@ function CatalogContent() {
                             {product.isLockedForUser ? (
                               <span>{product.name}</span>
                             ) : (
-                              <a href={`/product/${product.slug}`} className="hover:text-[#8A6F3F] transition-colors">{product.name}</a>
+                              <Link href={`/product/${product.slug}`} className="hover:text-[#8A6F3F] transition-colors">{product.name}</Link>
                             )}
                           </h4>
                           <span className="text-[10px] text-[#8A8270] block mt-1">

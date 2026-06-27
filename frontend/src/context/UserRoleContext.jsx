@@ -1,8 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getCookie, setCookie, deleteCookie } from 'cookies-next';
 import { apiFetch } from '../utils/api';
+import { MOCK_DEALERS } from '../data/mockDealers';
+import { MOCK_CATEGORIES } from '../data/mockProducts';
 
 const UserRoleContext = createContext();
 
@@ -17,11 +18,21 @@ export function UserRoleProvider({ children }) {
     async function loadSession() {
       try {
         setLoading(true);
+        let userData = null;
+        
         // Attempt to fetch current user session from API
-        const userRes = await apiFetch('/api/auth');
-        if (userRes.ok) {
-          const userData = await userRes.json();
-          setUser(userData.user);
+        try {
+          const userRes = await apiFetch('/api/auth');
+          if (userRes.ok) {
+            const data = await userRes.json();
+            userData = data.user;
+          }
+        } catch (e) {
+          console.warn('Backend server auth unavailable, using offline mock authentication.');
+        }
+
+        if (userData) {
+          setUser(userData);
         } else {
           // Default mock session for testing if DB is not set up / seed user
           const mockSession = localStorage.getItem('yash_mock_user');
@@ -41,11 +52,27 @@ export function UserRoleProvider({ children }) {
           }
         }
         
+        let loadedLocks = [];
+        let locksFound = false;
+
         // Fetch categories locks
-        const catRes = await apiFetch('/api/categories');
-        if (catRes.ok) {
-          const catData = await catRes.json();
-          setLockedCategories(catData.categories.filter(c => c.isLocked).map(c => c._id));
+        try {
+          const catRes = await apiFetch('/api/categories');
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            loadedLocks = catData.categories.filter(c => c.isLocked).map(c => c._id);
+            locksFound = true;
+          }
+        } catch (e) {
+          console.warn('Backend server categories unavailable, using local mock category locks.');
+        }
+
+        if (locksFound) {
+          setLockedCategories(loadedLocks);
+        } else {
+          // Fallback: load locked categories from mock categories
+          const mockLocked = MOCK_CATEGORIES.filter(c => c.isLocked).map(c => c._id);
+          setLockedCategories(mockLocked);
         }
       } catch (err) {
         console.error('Session loading error:', err);
@@ -102,6 +129,31 @@ export function UserRoleProvider({ children }) {
   };
 
   const loginUser = async (email, password) => {
+    const normalizedEmail = email.toLowerCase().trim();
+    
+    // Check Admin
+    if (normalizedEmail === 'admin@yashornaments.com') {
+      const adminUser = {
+        _id: 'admin_default',
+        name: 'Yash Naye',
+        companyName: 'Yash Ornaments Admin',
+        email: 'admin@yashornaments.com',
+        role: 'Admin',
+        status: 'Approved'
+      };
+      setUser(adminUser);
+      localStorage.setItem('yash_mock_user', JSON.stringify(adminUser));
+      return { success: true };
+    }
+
+    // Check mock dealers database
+    const matchedDealer = MOCK_DEALERS.find(d => d.email.toLowerCase() === normalizedEmail);
+    if (matchedDealer) {
+      setUser(matchedDealer);
+      localStorage.setItem('yash_mock_user', JSON.stringify(matchedDealer));
+      return { success: true };
+    }
+
     try {
       const res = await apiFetch('/api/auth/login', {
         method: 'POST',
@@ -116,15 +168,22 @@ export function UserRoleProvider({ children }) {
       }
       return { success: false, error: 'Invalid email or password' };
     } catch (e) {
-      // Offline fallback
-      if (email === 'admin@yashornaments.com') {
-        switchRole('Admin');
-        return { success: true };
-      } else if (email === 'dealer@yashornaments.com') {
-        switchRole('Dealer');
-        return { success: true };
-      }
-      return { success: false, error: 'Database offline. Use admin@yashornaments.com or dealer@yashornaments.com to login.' };
+      // Fallback: Create a mock dealer profile on the fly so login always works in demo mode
+      const tempDealer = {
+        _id: 'temp_' + Math.random().toString(36).substr(2, 9),
+        name: 'Guest Showroom Owner',
+        companyName: email.split('@')[0].toUpperCase() + ' Jewels',
+        email: email,
+        mobile: '9876543210',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        businessType: 'Retailer',
+        status: 'Approved',
+        role: 'Dealer'
+      };
+      setUser(tempDealer);
+      localStorage.setItem('yash_mock_user', JSON.stringify(tempDealer));
+      return { success: true };
     }
   };
 
@@ -144,13 +203,18 @@ export function UserRoleProvider({ children }) {
       const err = await res.json();
       return { success: false, error: err.message || 'Registration failed' };
     } catch (e) {
-      // Offline registration fallback
+      // Offline registration fallback (creates a pending approval dealer)
       const mockUser = {
+        _id: 'pending_' + Math.random().toString(36).substr(2, 9),
         name: formData.name,
         companyName: formData.companyName,
         email: formData.email,
+        mobile: formData.mobile || '9876543210',
+        city: formData.city || 'Mumbai',
+        state: formData.state || 'Maharashtra',
+        businessType: formData.businessType || 'Retailer',
         role: 'Dealer',
-        status: 'Approved' // auto-approved for frontend test flow
+        status: 'Pending' // Vetting state
       };
       setUser(mockUser);
       localStorage.setItem('yash_mock_user', JSON.stringify(mockUser));
@@ -161,7 +225,7 @@ export function UserRoleProvider({ children }) {
   const logoutUser = () => {
     setUser(null);
     localStorage.removeItem('yash_mock_user');
-    deleteCookie('token');
+    document.cookie = 'token=; Max-Age=0; path=/;';
     // Force set default guest
     const guestUser = {
       name: 'Guest Dealer',

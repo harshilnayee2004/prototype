@@ -5,20 +5,22 @@ import Link from 'next/link';
 import { useUserRole } from '../context/UserRoleContext';
 import { useInquiry } from '../context/InquiryContext';
 import ScrollReveal from '../components/ScrollReveal';
-import { ArrowRight, Sparkles, CheckCircle2, ShieldCheck, Heart } from 'lucide-react';
+import { ArrowRight, Sparkles, CheckCircle2, ShieldCheck, Heart, Gem, Crown, Sparkle, Circle, Infinity, Link as LinkIcon, Coins } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { CONTACT } from '../config/contact';
+import { MOCK_PRODUCTS } from '../data/mockProducts';
 
 const QUICK_CATEGORIES = [
-  { name: 'Rings', slug: 'rings', icon: '💍' },
-  { name: 'Earrings', slug: 'earrings', icon: '💎' },
-  { name: 'Necklaces', slug: 'necklaces', icon: '📿' },
-  { name: 'Pendants', slug: 'pendants', icon: '✨' },
-  { name: 'Bangles', slug: 'bangles', icon: '💫' },
-  { name: 'Bracelets', slug: 'bracelets', icon: '🎗️' },
-  { name: 'Chains', slug: 'chains', icon: '🔗' },
-  { name: 'Coins', slug: 'gold-coins', icon: '🪙' }
+  { name: 'Rings', slug: 'rings', icon: Circle },
+  { name: 'Earrings', slug: 'earrings', icon: Gem },
+  { name: 'Necklaces', slug: 'necklaces', icon: Crown },
+  { name: 'Pendants', slug: 'pendants', icon: Sparkle },
+  { name: 'Bangles', slug: 'bangles', icon: Sparkles },
+  { name: 'Bracelets', slug: 'bracelets', icon: Infinity },
+  { name: 'Chains', slug: 'chains', icon: LinkIcon },
+  { name: 'Coins', slug: 'gold-coins', icon: Coins }
 ];
+
 
 export default function HomePage() {
   const { user } = useUserRole();
@@ -26,24 +28,12 @@ export default function HomePage() {
   const [bestsellers, setBestsellers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch bestsellers
+  // Load bestsellers statically
   useEffect(() => {
-    async function loadBestsellers() {
-      try {
-        setLoading(true);
-        const res = await apiFetch('/api/products?featured=true');
-        if (res.ok) {
-          const data = await res.json();
-          // Take top 4 items
-          setBestsellers(data.products.slice(0, 4));
-        }
-      } catch (err) {
-        console.error('Error loading bestsellers:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadBestsellers();
+    setLoading(true);
+    const featured = MOCK_PRODUCTS.filter(p => p.isFeatured).slice(0, 4);
+    setBestsellers(featured);
+    setLoading(false);
   }, []);
 
   return (
@@ -58,8 +48,8 @@ export default function HomePage() {
               href={`/products?category=${cat.slug}`}
               className="flex flex-col items-center gap-1.5 group select-none cursor-pointer"
             >
-              <div className="w-12 h-12 rounded-full bg-[#EDE9DF] border border-[#D8D2C5]/50 flex items-center justify-center text-lg group-hover:bg-[#8A6F3F]/10 group-hover:scale-105 transition-all duration-300">
-                {cat.icon}
+              <div className="w-12 h-12 rounded-full bg-[#EDE9DF] border border-[#D8D2C5]/50 flex items-center justify-center group-hover:bg-[#8A6F3F]/10 group-hover:scale-105 transition-all duration-300">
+                <cat.icon size={20} strokeWidth={1.5} className="text-[#8A6F3F]" />
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A4640] group-hover:text-[#161412] transition-colors">
                 {cat.name}
@@ -76,8 +66,8 @@ export default function HomePage() {
           {/* Left Block */}
           <div className="lg:col-span-7 flex flex-col items-start text-left z-10 space-y-6">
             <ScrollReveal>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8A6F3F]/10 text-[#8A6F3F] text-[10px] font-bold uppercase tracking-widest">
-                <Sparkles size={10} /> Traditional Craft — Contemporary Design
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8A6F3F]/10 border border-[#D8D2C5] text-[#8A6F3F] text-[10px] font-bold uppercase tracking-widest">
+                <Sparkles size={10} className="text-[#8A6F3F]" /> Traditional Craft — Contemporary Design
               </span>
             </ScrollReveal>
             
@@ -103,14 +93,15 @@ export default function HomePage() {
                   className="inline-flex items-center justify-center px-8 h-[50px] bg-[#161412] hover:bg-[#8A6F3F] text-white font-sans text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 rounded-sm"
                   id="view-catalogue-hero"
                 >
-                  Browse Catalog
+                  Browse Catalogue
                 </Link>
                 
                 <Link
-                  href="/collections"
-                  className="font-sans text-xs uppercase tracking-[0.2em] text-[#161412] relative py-2 after:absolute after:bottom-0 after:left-0 after:w-full after:h-[1px] after:bg-[#161412] hover:after:w-0 after:transition-all after:duration-300"
+                  href="/register"
+                  className="inline-flex items-center justify-center px-8 h-[50px] border border-[#161412] text-[#161412] hover:bg-[#161412] hover:text-white font-sans text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 rounded-sm"
+                  id="request-access-hero"
                 >
-                  View Lookbooks &rarr;
+                  Request Dealer Access
                 </Link>
               </div>
             </ScrollReveal>
@@ -119,16 +110,16 @@ export default function HomePage() {
           {/* Right Block Image Frame */}
           <div className="lg:col-span-5 relative flex justify-center mt-6 lg:mt-0">
             <ScrollReveal delay={250}>
-              <div className="relative w-full max-w-[380px] aspect-[3/4] bg-[#EDE9DF] border border-[#D8D2C5] overflow-hidden group shadow-lg">
+              <div className="relative w-full max-w-[380px] aspect-[3/4] bg-[#EDE9DF] border border-[#D8D2C5] overflow-hidden group rounded-lg shadow-xl">
                 <img 
-                  src="/images/media__1781594505197.jpg" 
-                  alt="Peacock Lotus gold centerpiece" 
+                  src="/images/media__1781595410539.jpg" 
+                  alt="Floral Diamond statement ring" 
                   className="w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 left-4 text-left text-white select-none">
                   <span className="text-[9px] uppercase tracking-widest text-[#D8D2C5]">Seasonal Featured</span>
-                  <h4 className="font-serif italic text-lg leading-tight">Floral Lotus Ruby Ring</h4>
+                  <h4 className="font-serif italic text-lg leading-tight">Floral Diamond Statement Ring</h4>
                 </div>
               </div>
             </ScrollReveal>
@@ -252,7 +243,7 @@ export default function HomePage() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               {bestsellers.map((product) => {
-                const img = product.media?.images?.[0] || '/images/media__1781594505197.jpg';
+                const img = product.media?.images?.[0] || '/images/media__1781595410539.jpg';
                 return (
                   <div key={product.sku} className="group relative bg-[#F7F5F0] border border-[#D8D2C5]/60 hover:shadow-md transition-all duration-300 flex flex-col justify-between">
                     

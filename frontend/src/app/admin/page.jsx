@@ -3,34 +3,75 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, LayoutDashboard, Layers, Users, MessageSquare, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import { apiFetch } from '../../utils/api';
+import { MOCK_PRODUCTS, MOCK_CATEGORIES } from '../../data/mockProducts';
+import { MOCK_DEALERS } from '../../data/mockDealers';
+import { MOCK_INQUIRIES } from '../../data/mockInquiries';
+
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid
+} from 'recharts';
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState(null);
-  const [trending, setTrending] = useState([]);
-  const [hotCats, setHotCats] = useState([]);
-  const [recentUsers, setRecentUsers] = useState([]);
+  const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadDashboard() {
-      try {
-        setLoading(true);
-        const res = await apiFetch('/api/analytics');
-        if (res.ok) {
-          const data = await res.json();
-          setStats(data.stats);
-          setTrending(data.trendingProducts || []);
-          setHotCats(data.hotCategories || []);
-          setRecentUsers(data.recentUsers || []);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+  // Stats calculation
+  const totalProducts = MOCK_PRODUCTS.length;
+  const totalCategories = MOCK_CATEGORIES.length;
+  const totalUsers = MOCK_DEALERS.length;
+  const totalInquiries = MOCK_INQUIRIES.length;
+
+  const recentUsers = [...MOCK_DEALERS]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 5);
+
+  // Mock trending products from catalog items
+  const trending = [
+    { _id: 't_1', productId: MOCK_PRODUCTS[0], viewsCount: 342, inquiryCount: 42, lastViewedAt: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { _id: 't_2', productId: MOCK_PRODUCTS[3] || MOCK_PRODUCTS[0], viewsCount: 298, inquiryCount: 35, lastViewedAt: new Date(Date.now() - 4 * 3600000).toISOString() },
+    { _id: 't_3', productId: MOCK_PRODUCTS[8] || MOCK_PRODUCTS[0], viewsCount: 256, inquiryCount: 28, lastViewedAt: new Date(Date.now() - 6 * 3600000).toISOString() },
+    { _id: 't_4', productId: MOCK_PRODUCTS[12] || MOCK_PRODUCTS[0], viewsCount: 212, inquiryCount: 19, lastViewedAt: new Date(Date.now() - 12 * 3600000).toISOString() },
+    { _id: 't_5', productId: MOCK_PRODUCTS[18] || MOCK_PRODUCTS[0], viewsCount: 184, inquiryCount: 14, lastViewedAt: new Date(Date.now() - 24 * 3600000).toISOString() }
+  ];
+
+  // Hot categories matching our dataset
+  const hotCats = [
+    { _id: 'hc_1', categoryName: 'Kada', subcategory: 'Antique Kada', count: 28, weightRange: '20g - 45g' },
+    { _id: 'hc_2', categoryName: 'Chain', subcategory: 'Calcutta Chain', count: 24, weightRange: '10g - 25g' },
+    { _id: 'hc_3', categoryName: 'Pendant', subcategory: 'Mangalsutra Pendant', count: 19, weightRange: '5g - 15g' },
+    { _id: 'hc_4', categoryName: 'Jhumka', subcategory: 'Bridal Jhumkas', count: 16, weightRange: '15g - 35g' }
+  ];
+
+  // Generate 30 days array for chart
+  const getChartData = () => {
+    const data = [];
+    const now = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      const count = MOCK_INQUIRIES.filter(inq => {
+        const inqDate = new Date(inq.createdAt);
+        return inqDate.getDate() === d.getDate() &&
+               inqDate.getMonth() === d.getMonth() &&
+               inqDate.getFullYear() === d.getFullYear();
+      }).length;
+      data.push({ date: dateStr, Inquiries: count });
     }
-    loadDashboard();
+    return data;
+  };
+
+  const chartData = getChartData();
+
+  useEffect(() => {
+    setMounted(true);
+    setLoading(false);
   }, []);
 
   if (loading) {
@@ -42,23 +83,33 @@ export default function AdminDashboard() {
   }
 
   const statCards = [
-    { label: 'Total Products', val: stats?.totalProducts || 0, icon: <Layers size={20} className="text-[#8A6F3F]" /> },
-    { label: 'Total Categories', val: stats?.totalCategories || 0, icon: <Layers size={20} className="text-[#8A8270]" /> },
-    { label: 'Registered Users', val: stats?.totalUsers || 0, icon: <Users size={20} className="text-blue-500" /> },
-    { label: 'Inquiries Received', val: stats?.totalInquiries || 0, icon: <MessageSquare size={20} className="text-green-500" /> }
+    { label: 'Total Products', val: totalProducts, icon: <Layers size={20} className="text-[#8A6F3F]" /> },
+    { label: 'Total Categories', val: totalCategories, icon: <Layers size={20} className="text-[#8A8270]" /> },
+    { label: 'Registered Users', val: totalUsers, icon: <Users size={20} className="text-blue-500" /> },
+    { label: 'Inquiries Received', val: totalInquiries, icon: <MessageSquare size={20} className="text-green-500" /> }
   ];
 
   return (
     <div className="space-y-8 text-left font-sans">
       
       {/* Top Banner */}
-      <div>
-        <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
-          Overview Dashboard
-        </h1>
-        <p className="text-xs text-[#8A8270] mt-1">
-          Real-time wholesale platform indicators and partner dealer actions.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="font-serif italic text-3xl text-[#161412] font-semibold">
+            Overview Dashboard
+          </h1>
+          <p className="text-xs text-[#8A8270] mt-1">
+            Real-time wholesale platform indicators and partner dealer actions.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/admin/inquiries" className="inline-flex items-center justify-center px-4 h-9 bg-[#161412] hover:bg-[#8A6F3F] text-white text-[10px] uppercase tracking-wider font-bold transition-all">
+            Review Inquiries
+          </Link>
+          <Link href="/admin/access-requests" className="inline-flex items-center justify-center px-4 h-9 border border-[#161412] hover:bg-[#F7F5F0] text-[#161412] text-[10px] uppercase tracking-wider font-bold transition-all">
+            Access Requests
+          </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -78,6 +129,75 @@ export default function AdminDashboard() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Recharts 30-Day Inquiry Volume */}
+      <div className="bg-white border border-[#D8D2C5] p-6 rounded-sm shadow-sm">
+        <div className="mb-6 border-b border-[#D8D2C5]/50 pb-4 flex justify-between items-center">
+          <div>
+            <h3 className="font-serif italic text-base text-[#161412] font-bold">
+              Inquiry Volume Timeline
+            </h3>
+            <p className="text-[10px] text-[#8A8270] mt-0.5">
+              Daily counts of dealer inquire baskets over the past 30 days
+            </p>
+          </div>
+          <span className="text-[10px] bg-green-50 border border-green-200 text-green-700 px-2 py-0.5 uppercase tracking-wider font-bold rounded-full">
+            Active Tracker
+          </span>
+        </div>
+
+        <div className="w-full h-[320px]">
+          {mounted ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={chartData}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="inquiryColor" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8A6F3F" stopOpacity={0.2}/>
+                    <stop offset="95%" stopColor="#8A6F3F" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EBE7DE" />
+                <XAxis 
+                  dataKey="date" 
+                  tickLine={false} 
+                  axisLine={{ stroke: '#D8D2C5' }}
+                  tick={{ fill: '#8A8270', fontSize: 10 }}
+                />
+                <YAxis 
+                  tickLine={false} 
+                  axisLine={false}
+                  tick={{ fill: '#8A8270', fontSize: 10 }}
+                  allowDecimals={false}
+                />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: '#fff', 
+                    border: '1px solid #D8D2C5', 
+                    borderRadius: '2px', 
+                    fontSize: '11px',
+                    fontFamily: 'sans-serif'
+                  }} 
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="Inquiries" 
+                  stroke="#8A6F3F" 
+                  strokeWidth={2}
+                  fillOpacity={1} 
+                  fill="url(#inquiryColor)" 
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full w-full bg-[#F7F5F0] flex items-center justify-center text-xs text-[#8A8270] italic">
+              Loading timeline metrics...
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Grid columns */}
@@ -123,9 +243,9 @@ export default function AdminDashboard() {
             <h3 className="font-serif italic text-base text-[#161412] font-bold">
               Hot Categories Inquired
             </h3>
-            <Link href="/admin/analytics" className="text-[10px] uppercase tracking-wider text-[#8A6F3F] font-bold hover:underline">
-              Reports
-            </Link>
+            <span className="text-[10px] uppercase tracking-wider text-[#8A8270] font-bold">
+              Overall Hits
+            </span>
           </div>
           
           <div className="divide-y divide-[#D8D2C5]/30">
@@ -136,7 +256,7 @@ export default function AdminDashboard() {
                 <div key={hc._id} className="py-3 flex justify-between items-center text-xs">
                   <div>
                     <span className="font-bold text-[#161412] block">
-                      {hc.categoryId?.name || 'Gold'} &mdash; {hc.subcategory}
+                      {hc.categoryName} &mdash; {hc.subcategory}
                     </span>
                     <span className="text-[#8A8270]">Weight Range: {hc.weightRange}</span>
                   </div>
@@ -187,7 +307,7 @@ export default function AdminDashboard() {
                     <tr key={t._id} className="hover:bg-[#F7F5F0]/30 transition-colors">
                       <td className="py-3 font-mono text-[#8A6F3F] font-bold">{prod.sku}</td>
                       <td className="py-3 font-semibold text-[#161412]">{prod.name}</td>
-                      <td className="py-3 text-[#8A8270]">{prod.subcategory}</td>
+                      <td className="py-3 text-[#8A8270]">{prod.category?.name || 'Gold'}</td>
                       <td className="py-3 text-center font-bold text-[#161412]">{t.viewsCount}</td>
                       <td className="py-3 text-center font-bold text-green-600">{t.inquiryCount}</td>
                       <td className="py-3 text-xs text-[#8A8270]">
